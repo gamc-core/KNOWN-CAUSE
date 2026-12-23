@@ -302,6 +302,10 @@ class KnownCauseTests(unittest.TestCase):
                         known_cause.explain(error, language=language)
                     self.assertEqual(str(raised.exception), f'Unknown language: {language!r}. Use "en" or "es".')
 
+    def test_the_readme_says_ai_service(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertNotRegex(readme, r"(?i)provider(?!_ERROR)")
+
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]

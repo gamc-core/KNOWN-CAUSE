@@ -59,18 +59,18 @@ Save this as `my_test.py` in the same folder and run `python my_test.py`:
 from known_cause import explain
 
 
-class ProviderError(Exception):
+class AIServiceError(Exception):
     status_code = 429
     code = "credit_balance_exhausted"
 
 
-def call_provider():
-    raise ProviderError("simulated error")  # your real call goes here
+def call_ai_service():
+    raise AIServiceError("simulated error")  # your real call goes here
 
 
 try:
-    call_provider()
-except ProviderError as error:
+    call_ai_service()
+except AIServiceError as error:
     print(explain(error) or "The request could not be completed.")
 ```
 
@@ -92,7 +92,8 @@ category = classify(read_evidence(error))
 `from`, Known Cause does not treat the first error as the cause of the second.
 
 **If you keep records instead of exceptions,** pass them as a list of
-dictionaries, oldest first: `explain(None, calls)`. Known Cause reads only the last one.
+dictionaries, oldest first: `explain(None, calls)`. Known Cause reads only the
+last one.
 
 ```python
 calls = [{"error": {"type": "RateLimitError", "code": "insufficient_quota"}}]
@@ -128,7 +129,8 @@ Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
 `ConnectionError` and `TimeoutError`.
 
 `KEY_INVALID` also covers a 401 without a code. That shows that authentication
-failed, not that the key itself is wrong.
+failed, not that the key itself is wrong. `UNSPECIFIED_LIMIT` covers every 429
+without a code from the table, even when the cause turns out not to be a limit.
 
 In Spanish:
 
@@ -150,31 +152,31 @@ In Spanish:
 1. A code from the table comes first, whatever the status or the class.
 2. Without one, `APITimeoutError` and `APIConnectionError` come next, and then
    the status and the other class names.
-3. If the error has declared causes, Known Cause reads them all. A code from the table
-   wins over a status; between equals, the deepest cause wins.
+3. If the error has declared causes, Known Cause reads them all. A code from the
+   table wins over a status; between equals, the deepest cause wins.
 
 Class names must match exactly; a subclass with another name is not
 recognized. In an exception, `APITimeoutError` and `APIConnectionError` are
 enough by themselves. The other three class names need a status or a code
 beside them. In a call record, all five are enough.
 
-`type` means two things. In an exception it is the provider's error type: Known Cause
-compares it with the credit, spending and quota codes, and only if there is
-also a status or a code. In a call record it is the name of the exception's
+`type` means two things. In an exception it is the AI service's error type: Known
+Cause compares it with the credit, spending and quota codes, and only if there
+is also a status or a code. In a call record it is the name of the exception's
 class.
 
 Known Cause never reads the text of the error message.
 
 ## Limits
 
-- Known Cause trusts what it receives. It does not check that the error came from an
-  AI service, so give it only errors from that call.
+- Known Cause trusts what it receives. It does not check that the error came from
+  an AI service, so give it only errors from that request.
 - The class names are those of OpenAI's Python library. `slow_down` and the codes
   that end in `_limit_exceeded` come from
   [OpenAI's error guide](https://developers.openai.com/api/docs/guides/error-codes),
-  read on 23 December 2026. Another provider may use names and codes that Known Cause
-  does not recognize.
-- It has not been tested with live errors from any provider.
+  read on 23 December 2026. Another service may use names and codes that Known
+  Cause does not recognize.
+- It has not been tested with live errors from any AI service.
 - It says what failed, not whether anything was saved or can be recovered.
 - It has been tested only with Python 3.10.6 on Windows.
 - No study has checked how people understand the messages.

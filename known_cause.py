@@ -87,7 +87,7 @@ def _evidence_in(error):
 
 
 def read_evidence(error, calls=None):
-    """What the provider itself said about this failure, or None.
+    """What the AI service itself said about this failure, or None.
 
     Read from the exception and from its declared causes ("raise ... from
     ...").  An exception that was only being handled when this one appeared is
