@@ -9,18 +9,16 @@ status_code = 429
 code        = "credit_balance_exhausted"
 ```
 
-Known Cause says this:
+Known Cause says this, in English or in Spanish:
 
 ```text
+The credit balance for this request to the AI service has run out.
 Se agotó el saldo de créditos para esta solicitud al servicio de IA.
 ```
 
-"The credit balance for this request to the AI service has run out."
-**Known Cause's messages are in Spanish. This guide is in English.**
-
-Known Cause is one Python file for people who write programs that call an AI
-service. It is useful when a call fails and the program has to tell someone why.
-If the error does not show the cause, it returns `None` instead of guessing.
+It is one Python file for people who write programs that call an AI service.
+It is useful when a request fails and the program has to tell someone why. If
+the error does not show the cause, it returns `None` instead of guessing.
 
 **It is made for the errors of OpenAI's Python library.** Errors from `requests`
 or `urllib` give `None` unless your program
@@ -45,10 +43,10 @@ nothing else: no installation, key or internet connection.
 
 ## Two 429 errors
 
-| The error brings | Known Cause says | In English |
-| --- | --- | --- |
-| 429 and `credit_balance_exhausted` | Se agotó el saldo de créditos para esta solicitud al servicio de IA. | The credit balance for this request to the AI service has run out. |
-| 429 and no code | El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
+| The error brings | Known Cause says |
+| --- | --- |
+| 429 and `credit_balance_exhausted` | The credit balance for this request to the AI service has run out. |
+| 429 and no code | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
 
 Both arrive with the same status. Only the first one shows that the balance ran
 out. Neither says who pays for the request or what to do next.
@@ -73,10 +71,14 @@ def call_provider():
 try:
     call_provider()
 except ProviderError as error:
-    print(explain(error) or "No se pudo completar la llamada.")
+    print(explain(error) or "The request could not be completed.")
 ```
 
-The text after `or` is yours. It appears when Known Cause returns `None`.
+The text after `or` is yours. It appears when Known Cause returns `None`. In your
+own program, copy `known_cause.py` next to your code; there is nothing to install.
+
+**For Spanish,** write `explain(error, language="es")`. The default is `"en"`.
+Any other language raises `ValueError`.
 
 To get the category instead of the message:
 
@@ -111,22 +113,37 @@ an exception of your own with those two attributes, as in the example above:
 
 | Category | When | Message |
 | --- | --- | --- |
-| `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | Se agotó el saldo de créditos para esta solicitud al servicio de IA. |
-| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached`, `quota_exceeded`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` or `organization_usage_limit_exceeded` | El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso. |
-| `RATE_LIMITED` | Code `rate_limit_exceeded` or `slow_down` | El servicio de IA rechazó la solicitud por sus límites de frecuencia. |
-| `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. |
-| `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | El servicio de IA rechazó la solicitud por un problema de autenticación. |
-| `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | La credencial de acceso al servicio de IA ha vencido. |
-| `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | El servicio de IA no permitió esta solicitud. |
-| `NO_CONNECTION` | `APIConnectionError` | Hubo un problema de conexión con el servicio de IA. |
-| `TIMEOUT` | `APITimeoutError` | La solicitud al servicio de IA superó el tiempo de espera. |
-| `PROVIDER_ERROR` | 500 or higher | El servicio de IA devolvió un error. |
+| `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | The credit balance for this request to the AI service has run out. |
+| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached`, `quota_exceeded`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` or `organization_usage_limit_exceeded` | The AI service rejected the request because of the balance, or because of a spending, quota or usage limit. |
+| `RATE_LIMITED` | Code `rate_limit_exceeded` or `slow_down` | The AI service rejected the request because of its rate limits. |
+| `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
+| `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | The AI service rejected the request because of an authentication problem. |
+| `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | The credential used to access the AI service has expired. |
+| `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | The AI service did not allow this request. |
+| `NO_CONNECTION` | `APIConnectionError` | There was a connection problem with the AI service. |
+| `TIMEOUT` | `APITimeoutError` | The request to the AI service timed out. |
+| `PROVIDER_ERROR` | 500 or higher | The AI service returned an error. |
 
 Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
 `ConnectionError` and `TimeoutError`.
 
 `KEY_INVALID` also covers a 401 without a code. That shows that authentication
 failed, not that the key itself is wrong.
+
+In Spanish:
+
+| Category | Message |
+| --- | --- |
+| `CREDITS_EXHAUSTED` | Se agotó el saldo de créditos para esta solicitud al servicio de IA. |
+| `SPENDING_OR_QUOTA_LIMIT` | El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso. |
+| `RATE_LIMITED` | El servicio de IA rechazó la solicitud por sus límites de frecuencia. |
+| `UNSPECIFIED_LIMIT` | El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. |
+| `KEY_INVALID` | El servicio de IA rechazó la solicitud por un problema de autenticación. |
+| `KEY_EXPIRED` | La credencial de acceso al servicio de IA ha vencido. |
+| `NO_PERMISSION` | El servicio de IA no permitió esta solicitud. |
+| `NO_CONNECTION` | Hubo un problema de conexión con el servicio de IA. |
+| `TIMEOUT` | La solicitud al servicio de IA superó el tiempo de espera. |
+| `PROVIDER_ERROR` | El servicio de IA devolvió un error. |
 
 ## How it decides
 

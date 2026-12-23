@@ -50,7 +50,8 @@ def run_case(case):
         error = wrapper
     evidence = known_cause.read_evidence(error, values["calls"])
     return {"evidence": evidence, "classification": known_cause.classify(evidence),
-            "message": known_cause.explain(error, values["calls"])}
+            "message": {language: known_cause.explain(error, values["calls"], language)
+                        for language in ("en", "es")}}
 
 
 class KnownCauseTests(unittest.TestCase):
@@ -73,25 +74,27 @@ class KnownCauseTests(unittest.TestCase):
         for case in FIXTURES:
             if case["expected"]["classification"] is None:
                 with self.subTest(case=case["id"]):
-                    self.assertIsNone(run_case(case)["message"])
+                    self.assertEqual(run_case(case)["message"], {"en": None, "es": None})
 
     def test_untrusted_state_flags_are_ignored(self):
         false_flag, true_flag = FIXTURES[-2:]
         self.assertFalse(false_flag["input"]["untrusted_extra_attributes"]["input_preservation_verified"])
         self.assertTrue(true_flag["input"]["untrusted_extra_attributes"]["input_preservation_verified"])
         self.assertEqual(run_case(false_flag), run_case(true_flag))
-        self.assertNotIn("guardad", run_case(true_flag)["message"])
+        self.assertNotIn("guardad", run_case(true_flag)["message"]["es"])
+        self.assertNotIn("saved", run_case(true_flag)["message"]["en"])
 
     def test_messages_do_not_claim_caller_state(self):
-        for message in known_cause.MESSAGES.values():
-            for word in ("guardad", "recuperad", "finalizad", "OpenAI"):
-                self.assertNotIn(word, message)
+        for messages in known_cause.MESSAGES.values():
+            for message in messages.values():
+                for word in ("guardad", "recuperad", "finalizad", "saved", "recovered", "finished", "OpenAI"):
+                    self.assertNotIn(word, message)
 
     def test_message_interface_has_no_persistence_parameter(self):
         tree = ast.parse((ROOT / "known_cause.py").read_text(encoding="utf-8"))
         function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
                         and node.name == "explain")
-        self.assertEqual([arg.arg for arg in function.args.args], ["error", "calls"])
+        self.assertEqual([arg.arg for arg in function.args.args], ["error", "calls", "language"])
         self.assertIsNone(function.args.kwarg)
         self.assertEqual(function.args.kwonlyargs, [])
 
@@ -101,9 +104,10 @@ class KnownCauseTests(unittest.TestCase):
             load_module("known_cause_examples_test", ROOT / "examples.py").main()
         output.flush()
         printed = output.buffer.getvalue().decode("utf-8")
-        self.assertIn(known_cause.MESSAGES["CREDITS_EXHAUSTED"], printed)
-        self.assertIn(known_cause.MESSAGES["UNSPECIFIED_LIMIT"], printed)
-        self.assertIn("Known Cause:   None", printed)
+        for messages in known_cause.MESSAGES.values():
+            self.assertIn(messages["CREDITS_EXHAUSTED"], printed)
+            self.assertIn(messages["UNSPECIFIED_LIMIT"], printed)
+        self.assertIn("English: None", printed)
 
     def test_documented_status_fallback_distinctions(self):
         self.assertEqual(known_cause.classify({"status_code": 429}), "UNSPECIFIED_LIMIT")
@@ -192,17 +196,20 @@ class KnownCauseTests(unittest.TestCase):
         by_class = known_cause.read_evidence(None, [{"error": {"type": "RateLimitError"}}])
         for evidence in (by_status, by_class):
             self.assertEqual(known_cause.classify(evidence), "UNSPECIFIED_LIMIT")
-        message = known_cause.explain(provider_error(status_code=429))
-        for possible_cause in ("puede ser", "frecuencia", "cuota", "gasto", "saldo", "otra"):
-            self.assertIn(possible_cause, message)
-        self.assertNotEqual(message, known_cause.explain(provider_error(status_code=429, code="credit_balance_exhausted")))
+        causes = {"en": ("may be", "rate", "quota", "spending", "balance", "something else"),
+                  "es": ("puede ser", "frecuencia", "cuota", "gasto", "saldo", "otra")}
+        for language, words in causes.items():
+            message = known_cause.explain(provider_error(status_code=429), language=language)
+            for word in words:
+                self.assertIn(word, message)
 
     def test_spending_and_quota_limits_do_not_claim_that_credit_ran_out(self):
         for code in ("insufficient_quota", "billing_hard_limit_reached", "quota_exceeded"):
             for error in (provider_error(code=code), provider_error(type=code, status_code=429)):
                 with self.subTest(code=code, attributes=vars(error)):
                     self.assertEqual(known_cause.classify(known_cause.read_evidence(error)), "SPENDING_OR_QUOTA_LIMIT")
-                    self.assertNotIn("crédito", known_cause.explain(error))
+                    self.assertNotIn("crédito", known_cause.explain(error, language="es"))
+                    self.assertNotIn("credit", known_cause.explain(error, language="en"))
 
     def check_429_code(self, code, category):
         error = provider_error("RateLimitError", code=code, status_code=429)
@@ -254,29 +261,60 @@ class KnownCauseTests(unittest.TestCase):
             self.assertIn(name, opening)
 
     def test_messages_do_not_claim_more_than_the_error_shows(self):
-        messages = known_cause.MESSAGES
-        self.assertIn("saldo", messages["SPENDING_OR_QUOTA_LIMIT"])
-        self.assertNotIn("establecer", messages["NO_CONNECTION"])
-        self.assertNotIn("no respondió", messages["TIMEOUT"])
-        self.assertNotIn("clave", messages["KEY_EXPIRED"])
+        english, spanish = known_cause.MESSAGES["en"], known_cause.MESSAGES["es"]
+        for messages, category, word in (
+                (english, "NO_CONNECTION", "established"), (spanish, "NO_CONNECTION", "establecer"),
+                (english, "TIMEOUT", "respond"), (spanish, "TIMEOUT", "respondió"),
+                (english, "KEY_EXPIRED", "key"), (spanish, "KEY_EXPIRED", "clave")):
+            self.assertNotIn(word, messages[category])
+        self.assertIn("balance", english["SPENDING_OR_QUOTA_LIMIT"])
+        self.assertIn("saldo", spanish["SPENDING_OR_QUOTA_LIMIT"])
 
     def test_messages_use_plain_words(self):
-        for category, message in known_cause.MESSAGES.items():
-            with self.subTest(category=category):
-                self.assertIn("servicio de IA", message)
-                for word in ("proveedor", "llamada", "falló", "API"):
-                    self.assertNotIn(word, message)
+        plain = {"en": ("AI service", ("provider", "call", "failed", "API")),
+                 "es": ("servicio de IA", ("proveedor", "llamada", "falló", "API"))}
+        for language, (service, avoided) in plain.items():
+            for category, message in known_cause.MESSAGES[language].items():
+                with self.subTest(language=language, category=category):
+                    self.assertIn(service, message)
+                    for word in avoided:
+                        self.assertNotIn(word, message)
+
+    def test_no_message_is_missing_in_any_language(self):
+        source = (ROOT / "known_cause.py").read_text(encoding="utf-8")
+        categories = set(re.findall(r'return "([A-Z_]+)"', source))
+        self.assertEqual(set(known_cause.MESSAGES), {"en", "es"})
+        for language, messages in known_cause.MESSAGES.items():
+            with self.subTest(language=language):
+                self.assertEqual(set(messages), categories)
+                self.assertTrue(all(message.strip() for message in messages.values()))
+
+    def test_english_is_the_default_and_spanish_is_chosen(self):
+        error = provider_error(status_code=503)
+        self.assertEqual(known_cause.explain(error), known_cause.MESSAGES["en"]["PROVIDER_ERROR"])
+        self.assertEqual(known_cause.explain(error, language="es"), known_cause.MESSAGES["es"]["PROVIDER_ERROR"])
+
+    def test_another_language_gives_a_clear_error(self):
+        for language in ("fr", "EN", "", None, ["en"]):
+            for error in (provider_error(status_code=503), provider_error()):
+                with self.subTest(language=language):
+                    with self.assertRaises(ValueError) as raised:
+                        known_cause.explain(error, language=language)
+                    self.assertEqual(str(raised.exception), f'Unknown language: {language!r}. Use "en" or "es".')
 
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]
         rows = [[cell.strip() for cell in line.strip("|").split("|")]
                 for line in table.splitlines() if line.startswith("| `")]
-        self.assertEqual({row[0].strip("`"): row[2] for row in rows}, known_cause.MESSAGES)
-        for category, when, _ in rows:
+        english = [row for row in rows if len(row) == 3]
+        spanish = [row for row in rows if len(row) == 2]
+        self.assertEqual({row[0].strip("`"): row[2] for row in english}, known_cause.MESSAGES["en"])
+        self.assertEqual({row[0].strip("`"): row[1] for row in spanish}, known_cause.MESSAGES["es"])
+        for category, when, _ in english:
             for code in re.findall(r"`([a-z_]+)`", when):
                 self.assertEqual(known_cause.classify({"code": code}), category.strip("`"))
-        documented = set(re.findall(r"`([a-z_]+)`", " ".join(row[1] for row in rows)))
+        documented = set(re.findall(r"`([a-z_]+)`", " ".join(row[1] for row in english)))
         recognized = set().union(*(value for name, value in vars(known_cause).items() if name.endswith("_CODES")))
         self.assertEqual(documented, recognized)
 
@@ -284,7 +322,7 @@ class KnownCauseTests(unittest.TestCase):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             exec(compile(example, "README example", "exec"), {"__name__": "readme_example"})
-        self.assertEqual(output.getvalue().strip(), known_cause.MESSAGES["CREDITS_EXHAUSTED"])
+        self.assertEqual(output.getvalue().strip(), known_cause.MESSAGES["en"]["CREDITS_EXHAUSTED"])
 
 
 if __name__ == "__main__":

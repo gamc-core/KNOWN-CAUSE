@@ -22,8 +22,9 @@ def main():
         for name, value in attributes.items():
             setattr(error, name, value)
         print(title)
-        print("  error:", attributes or "nothing Known Cause can use")
-        print("  Known Cause:  ", explain(error))
+        print("  error:  ", attributes or "nothing Known Cause can use")
+        print("  English:", explain(error))
+        print("  Spanish:", explain(error, language="es"))
         print()
 
 

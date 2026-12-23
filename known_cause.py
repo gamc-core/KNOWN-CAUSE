@@ -29,16 +29,30 @@ PROVIDER_PERMISSION_CODES = frozenset({
 })
 
 MESSAGES = {
-    "CREDITS_EXHAUSTED": "Se agotó el saldo de créditos para esta solicitud al servicio de IA.",
-    "SPENDING_OR_QUOTA_LIMIT": "El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso.",
-    "RATE_LIMITED": "El servicio de IA rechazó la solicitud por sus límites de frecuencia.",
-    "UNSPECIFIED_LIMIT": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra.",
-    "KEY_INVALID": "El servicio de IA rechazó la solicitud por un problema de autenticación.",
-    "KEY_EXPIRED": "La credencial de acceso al servicio de IA ha vencido.",
-    "NO_PERMISSION": "El servicio de IA no permitió esta solicitud.",
-    "NO_CONNECTION": "Hubo un problema de conexión con el servicio de IA.",
-    "TIMEOUT": "La solicitud al servicio de IA superó el tiempo de espera.",
-    "PROVIDER_ERROR": "El servicio de IA devolvió un error.",
+    "en": {
+        "CREDITS_EXHAUSTED": "The credit balance for this request to the AI service has run out.",
+        "SPENDING_OR_QUOTA_LIMIT": "The AI service rejected the request because of the balance, or because of a spending, quota or usage limit.",
+        "RATE_LIMITED": "The AI service rejected the request because of its rate limits.",
+        "UNSPECIFIED_LIMIT": "The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else.",
+        "KEY_INVALID": "The AI service rejected the request because of an authentication problem.",
+        "KEY_EXPIRED": "The credential used to access the AI service has expired.",
+        "NO_PERMISSION": "The AI service did not allow this request.",
+        "NO_CONNECTION": "There was a connection problem with the AI service.",
+        "TIMEOUT": "The request to the AI service timed out.",
+        "PROVIDER_ERROR": "The AI service returned an error.",
+    },
+    "es": {
+        "CREDITS_EXHAUSTED": "Se agotó el saldo de créditos para esta solicitud al servicio de IA.",
+        "SPENDING_OR_QUOTA_LIMIT": "El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso.",
+        "RATE_LIMITED": "El servicio de IA rechazó la solicitud por sus límites de frecuencia.",
+        "UNSPECIFIED_LIMIT": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra.",
+        "KEY_INVALID": "El servicio de IA rechazó la solicitud por un problema de autenticación.",
+        "KEY_EXPIRED": "La credencial de acceso al servicio de IA ha vencido.",
+        "NO_PERMISSION": "El servicio de IA no permitió esta solicitud.",
+        "NO_CONNECTION": "Hubo un problema de conexión con el servicio de IA.",
+        "TIMEOUT": "La solicitud al servicio de IA superó el tiempo de espera.",
+        "PROVIDER_ERROR": "El servicio de IA devolvió un error.",
+    },
 }
 
 
@@ -161,13 +175,16 @@ def classify(evidence):
     return None
 
 
-def explain(error, calls=None):
-    """One short sentence, in Spanish, for this failure, or None.
+def explain(error, calls=None, language="en"):
+    """One short sentence for this failure, or None.
 
-    None means that Known Cause cannot tell what failed, not that nothing failed.
-    What to say then is up to the caller.
+    The language is "en" or "es"; any other raises ValueError.  Both versions
+    say the same.  None means that Known Cause cannot tell what failed, not
+    that nothing failed.  What to say then is up to the caller.
     """
-    reason = classify(read_evidence(error, calls))
-    if reason is None:
+    if language not in list(MESSAGES):
+        raise ValueError(f'Unknown language: {language!r}. Use "en" or "es".')
+    category = classify(read_evidence(error, calls))
+    if category is None:
         return None
-    return MESSAGES[reason]
+    return MESSAGES[language][category]

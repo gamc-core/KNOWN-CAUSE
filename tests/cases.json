@@ -24,7 +24,10 @@
           "source": "exception"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        "message": {
+          "en": "The credit balance for this request to the AI service has run out.",
+          "es": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        }
       }
     },
     {
@@ -48,7 +51,10 @@
           "source": "exception"
         },
         "classification": "KEY_INVALID",
-        "message": "El servicio de IA rechazó la solicitud por un problema de autenticación."
+        "message": {
+          "en": "The AI service rejected the request because of an authentication problem.",
+          "es": "El servicio de IA rechazó la solicitud por un problema de autenticación."
+        }
       }
     },
     {
@@ -63,7 +69,10 @@
       "expected": {
         "evidence": null,
         "classification": null,
-        "message": null
+        "message": {
+          "en": null,
+          "es": null
+        }
       }
     },
     {
@@ -87,7 +96,10 @@
           "source": "exception"
         },
         "classification": null,
-        "message": null
+        "message": {
+          "en": null,
+          "es": null
+        }
       }
     },
     {
@@ -110,7 +122,10 @@
           "source": "exception"
         },
         "classification": "UNSPECIFIED_LIMIT",
-        "message": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
+        "message": {
+          "en": "The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else.",
+          "es": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
+        }
       }
     },
     {
@@ -134,7 +149,10 @@
           "source": "exception"
         },
         "classification": "UNSPECIFIED_LIMIT",
-        "message": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
+        "message": {
+          "en": "The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else.",
+          "es": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
+        }
       }
     },
     {
@@ -157,7 +175,10 @@
           "source": "exception"
         },
         "classification": "KEY_INVALID",
-        "message": "El servicio de IA rechazó la solicitud por un problema de autenticación."
+        "message": {
+          "en": "The AI service rejected the request because of an authentication problem.",
+          "es": "El servicio de IA rechazó la solicitud por un problema de autenticación."
+        }
       }
     },
     {
@@ -181,7 +202,10 @@
           "source": "exception"
         },
         "classification": "KEY_EXPIRED",
-        "message": "La credencial de acceso al servicio de IA ha vencido."
+        "message": {
+          "en": "The credential used to access the AI service has expired.",
+          "es": "La credencial de acceso al servicio de IA ha vencido."
+        }
       }
     },
     {
@@ -204,7 +228,10 @@
           "source": "exception"
         },
         "classification": "NO_PERMISSION",
-        "message": "El servicio de IA no permitió esta solicitud."
+        "message": {
+          "en": "The AI service did not allow this request.",
+          "es": "El servicio de IA no permitió esta solicitud."
+        }
       }
     },
     {
@@ -225,7 +252,10 @@
           "source": "exception"
         },
         "classification": "TIMEOUT",
-        "message": "La solicitud al servicio de IA superó el tiempo de espera."
+        "message": {
+          "en": "The request to the AI service timed out.",
+          "es": "La solicitud al servicio de IA superó el tiempo de espera."
+        }
       }
     },
     {
@@ -246,7 +276,10 @@
           "source": "exception"
         },
         "classification": "NO_CONNECTION",
-        "message": "Hubo un problema de conexión con el servicio de IA."
+        "message": {
+          "en": "There was a connection problem with the AI service.",
+          "es": "Hubo un problema de conexión con el servicio de IA."
+        }
       }
     },
     {
@@ -269,7 +302,10 @@
           "source": "exception"
         },
         "classification": "PROVIDER_ERROR",
-        "message": "El servicio de IA devolvió un error."
+        "message": {
+          "en": "The AI service returned an error.",
+          "es": "El servicio de IA devolvió un error."
+        }
       }
     },
     {
@@ -297,7 +333,10 @@
           "source": "provider_call_record"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        "message": {
+          "en": "The credit balance for this request to the AI service has run out.",
+          "es": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        }
       }
     },
     {
@@ -321,7 +360,10 @@
           "source": "exception"
         },
         "classification": "KEY_INVALID",
-        "message": "El servicio de IA rechazó la solicitud por un problema de autenticación."
+        "message": {
+          "en": "The AI service rejected the request because of an authentication problem.",
+          "es": "El servicio de IA rechazó la solicitud por un problema de autenticación."
+        }
       }
     },
     {
@@ -336,7 +378,10 @@
       "expected": {
         "evidence": null,
         "classification": null,
-        "message": null
+        "message": {
+          "en": null,
+          "es": null
+        }
       }
     },
     {
@@ -363,7 +408,10 @@
           "source": "exception"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        "message": {
+          "en": "The credit balance for this request to the AI service has run out.",
+          "es": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        }
       }
     },
     {
@@ -390,7 +438,10 @@
           "source": "exception"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        "message": {
+          "en": "The credit balance for this request to the AI service has run out.",
+          "es": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
+        }
       }
     }
   ]
