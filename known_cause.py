@@ -66,7 +66,7 @@ def read_evidence(error, calls=None):
                 "source": "exception",
             }
         error = error.__cause__ or error.__context__
-    for call in reversed(list(calls or ())):
+    for call in list(calls or ())[-1:]:
         recorded = call.get("error") if isinstance(call, dict) else None
         if isinstance(recorded, dict) and (_text(recorded.get("type")) or _text(recorded.get("code"))):
             return {

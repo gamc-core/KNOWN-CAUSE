@@ -109,6 +109,16 @@ class KnownCauseTests(unittest.TestCase):
         self.assertIsNone(known_cause.classify({"code": 429, "type": 7, "exception": ["x"]}))
         self.assertEqual(known_cause.classify({"code": 7, "status_code": 503}), "PROVIDER_ERROR")
 
+    def test_only_the_last_call_counts(self):
+        failed = {"error": {"type": "ProviderError", "code": "credit_balance_exhausted"}}
+        unknown = {"error": {"type": "ProviderError", "code": "not_recognized"}}
+        current = type("ProviderError", (Exception,), {})("current failure, no metadata")
+        for later in ([{"error": None}], [{"status": "ok"}, {}], [unknown], [None]):
+            for error in (None, current):
+                with self.subTest(later=later, error=error):
+                    self.assertIsNone(known_cause.explain(error, [failed] + later))
+        self.assertEqual(known_cause.classify(known_cause.read_evidence(None, [{"error": None}, failed])), "CREDITS_EXHAUSTED")
+
 
 if __name__ == "__main__":
     unittest.main()
