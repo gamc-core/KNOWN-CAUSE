@@ -7,6 +7,12 @@ PROVIDER_CREDIT_CODES = frozenset({
 
 PROVIDER_LIMIT_CODES = frozenset({
     "insufficient_quota", "billing_hard_limit_reached", "quota_exceeded",
+    "organization_spend_limit_exceeded", "project_spend_limit_exceeded",
+    "api_key_spend_limit_exceeded", "organization_usage_limit_exceeded",
+})
+
+PROVIDER_RATE_CODES = frozenset({
+    "rate_limit_exceeded", "slow_down",
 })
 
 PROVIDER_EXPIRED_CODES = frozenset({
@@ -24,7 +30,8 @@ PROVIDER_PERMISSION_CODES = frozenset({
 
 MESSAGES = {
     "CREDITS_EXHAUSTED": "La llamada al proveedor falló. Se agotaron los créditos de la API.",
-    "SPENDING_OR_QUOTA_LIMIT": "El proveedor rechazó la llamada por un límite de gasto o de cuota.",
+    "SPENDING_OR_QUOTA_LIMIT": "El proveedor rechazó la llamada por un límite de gasto, de cuota o de uso.",
+    "RATE_LIMITED": "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas.",
     "UNSPECIFIED_LIMIT": "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo.",
     "KEY_INVALID": "La llamada al proveedor fue rechazada por un problema de autenticación.",
     "KEY_EXPIRED": "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido.",
@@ -104,6 +111,8 @@ def _category_from_code(evidence):
     kind = (_text(evidence.get("type")) or "").strip().lower()
     if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
         return "CREDITS_EXHAUSTED"
+    if code in PROVIDER_RATE_CODES:
+        return "RATE_LIMITED"
     if code in PROVIDER_LIMIT_CODES or kind in PROVIDER_LIMIT_CODES:
         return "SPENDING_OR_QUOTA_LIMIT"
     if code in PROVIDER_EXPIRED_CODES:

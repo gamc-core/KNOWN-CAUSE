@@ -204,6 +204,28 @@ class KnownCauseTests(unittest.TestCase):
                     self.assertEqual(known_cause.classify(known_cause.read_evidence(error)), "SPENDING_OR_QUOTA_LIMIT")
                     self.assertNotIn("crédito", known_cause.explain(error))
 
+    def check_429_code(self, code, category):
+        error = provider_error("RateLimitError", code=code, status_code=429)
+        self.assertEqual(known_cause.classify(known_cause.read_evidence(error)), category)
+
+    def test_code_rate_limit_exceeded(self):
+        self.check_429_code("rate_limit_exceeded", "RATE_LIMITED")
+
+    def test_code_slow_down(self):
+        self.check_429_code("slow_down", "RATE_LIMITED")
+
+    def test_code_organization_spend_limit_exceeded(self):
+        self.check_429_code("organization_spend_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+
+    def test_code_project_spend_limit_exceeded(self):
+        self.check_429_code("project_spend_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+
+    def test_code_api_key_spend_limit_exceeded(self):
+        self.check_429_code("api_key_spend_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+
+    def test_code_organization_usage_limit_exceeded(self):
+        self.check_429_code("organization_usage_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]

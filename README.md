@@ -99,7 +99,8 @@ and the record's `type` is its class name or that of a declared cause.
 | Category | When | Message |
 | --- | --- | --- |
 | `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | La llamada al proveedor falló. Se agotaron los créditos de la API. |
-| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached` or `quota_exceeded` | El proveedor rechazó la llamada por un límite de gasto o de cuota. |
+| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached`, `quota_exceeded`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` or `organization_usage_limit_exceeded` | El proveedor rechazó la llamada por un límite de gasto, de cuota o de uso. |
+| `RATE_LIMITED` | Code `rate_limit_exceeded` or `slow_down` | La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas. |
 | `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo. |
 | `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | La llamada al proveedor fue rechazada por un problema de autenticación. |
 | `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | La llamada al proveedor falló. La clave de acceso al proveedor ha vencido. |
@@ -138,8 +139,10 @@ Known Cause never reads the text of the error message.
 
 - Known Cause trusts what it receives. It does not check that the error came from an
   AI service, so give it only errors from that call.
-- The class names are those of OpenAI's Python library. Another provider may use
-  names and codes that Known Cause does not recognize.
+- The class names are those of OpenAI's Python library, and the limit codes follow
+  [OpenAI's error guide](https://developers.openai.com/api/docs/guides/error-codes),
+  read on 23 December 2026. Another provider may use names and codes that Known Cause
+  does not recognize.
 - It has not been tested with live errors from any provider.
 - It says what failed, not whether anything was saved or can be recovered.
 - It has been tested only with Python 3.10.6 on Windows.
