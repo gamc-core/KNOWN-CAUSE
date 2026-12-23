@@ -38,6 +38,10 @@ MESSAGES = {
 
 
 
+def _text(value):
+    return value if isinstance(value, str) else None
+
+
 def read_evidence(error, calls=None):
     """What the provider itself said about this failure, or None.
 
@@ -56,18 +60,18 @@ def read_evidence(error, calls=None):
                 or isinstance(code, str):
             return {
                 "exception": name,
-                "code": code if isinstance(code, str) else None,
-                "type": kind if isinstance(kind, str) else None,
+                "code": _text(code),
+                "type": _text(kind),
                 "status_code": status if isinstance(status, int) else None,
                 "source": "exception",
             }
         error = error.__cause__ or error.__context__
     for call in reversed(list(calls or ())):
         recorded = call.get("error") if isinstance(call, dict) else None
-        if isinstance(recorded, dict) and (recorded.get("type") or recorded.get("code")):
+        if isinstance(recorded, dict) and (_text(recorded.get("type")) or _text(recorded.get("code"))):
             return {
-                "exception": recorded.get("type"),
-                "code": recorded.get("code"),
+                "exception": _text(recorded.get("type")),
+                "code": _text(recorded.get("code")),
                 "type": None,
                 "status_code": None,
                 "source": "provider_call_record",
@@ -85,10 +89,10 @@ def classify(evidence):
     """
     if not evidence:
         return None
-    code = (evidence.get("code") or "").strip().lower() or None
-    kind = (evidence.get("type") or "").strip().lower() or None
+    code = (_text(evidence.get("code")) or "").strip().lower() or None
+    kind = (_text(evidence.get("type")) or "").strip().lower() or None
     status = evidence.get("status_code")
-    exception = evidence.get("exception") or ""
+    exception = _text(evidence.get("exception")) or ""
     if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
         return "CREDITS_EXHAUSTED"
     if code in PROVIDER_EXPIRED_CODES:

@@ -100,6 +100,15 @@ class KnownCauseTests(unittest.TestCase):
         self.assertEqual(known_cause.classify({"status_code": 401}), "KEY_INVALID")
         self.assertEqual(known_cause.classify({"code": "key_expired", "status_code": 401}), "KEY_EXPIRED")
 
+    def test_non_text_fields_are_ignored(self):
+        records = ({"type": "HTTPError", "code": 429}, {"type": 5, "code": None},
+                   {"type": ["x"], "code": {"y": 1}}, {"type": None, "code": 429})
+        for record in records:
+            with self.subTest(record=record):
+                self.assertIsNone(known_cause.explain(None, [{"error": record}]))
+        self.assertIsNone(known_cause.classify({"code": 429, "type": 7, "exception": ["x"]}))
+        self.assertEqual(known_cause.classify({"code": 7, "status_code": 503}), "PROVIDER_ERROR")
+
 
 if __name__ == "__main__":
     unittest.main()
