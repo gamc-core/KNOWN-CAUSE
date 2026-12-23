@@ -111,7 +111,8 @@ and the record's `type` is its class name or that of a declared cause.
 Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
 `ConnectionError` and `TimeoutError`.
 
-`KEY_INVALID` covers every 401. It does not mean that the key used to work.
+`KEY_INVALID` also covers a 401 without a code. That shows that authentication
+failed, not that the key itself is wrong.
 
 ## How it decides
 
@@ -137,8 +138,9 @@ Known Cause never reads the text of the error message.
 
 - Known Cause trusts what it receives. It does not check that the error came from an
   AI service, so give it only errors from that call.
-- The names and codes are those used with OpenAI's Python library. Known Cause has not
-  been tested with live errors from any provider.
+- The class names are those of OpenAI's Python library. Another provider may use
+  names and codes that Known Cause does not recognize.
+- It has not been tested with live errors from any provider.
 - It says what failed, not whether anything was saved or can be recovered.
 - It has been tested only with Python 3.10.6 on Windows.
 - No study has checked how people understand the messages.
