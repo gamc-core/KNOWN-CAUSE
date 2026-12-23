@@ -1,0 +1,105 @@
+"""Portable checks over synthetic inputs; no historical source or SDK required."""
+import ast
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+FORBIDDEN = {"openai", "httpx", "requests", "socket", "ctypes"}
+
+
+def load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+before = set(sys.modules)
+known_cause = load_module("known_cause_portable_test", ROOT / "known_cause.py")
+new_modules = set(sys.modules) - before
+OBSERVED = []
+FIXTURES = json.loads((ROOT / "tests" / "cases.json").read_text(encoding="utf-8"))["cases"]
+
+
+def run_case(case):
+    values = case["input"]
+    error_type = type(values["exception_class"], (Exception,), {})
+    text = "credit_balance_exhausted token_invalidated timeout" if values["mode"] == "text_only" else "Synthetic error"
+    error = error_type(text)
+    for key, value in values["attributes"].items():
+        setattr(error, key, value)
+    for key, value in values["untrusted_extra_attributes"].items():
+        setattr(error, key, value)
+    if values["mode"] == "cause":
+        wrapper = Exception("Synthetic wrapper")
+        wrapper.__cause__ = error
+        error = wrapper
+    evidence = known_cause._provider_failure_evidence(error, values["calls"])
+    return {"evidence": evidence, "classification": known_cause._provider_failure_reason(evidence),
+            "message": known_cause._provider_failure_message(error, values["calls"])}
+
+
+class KnownCauseTests(unittest.TestCase):
+    def test_17_synthetic_cases(self):
+        self.assertEqual(len(FIXTURES), 17)
+        self.assertEqual(len({case["id"] for case in FIXTURES}), 17)
+        for case in FIXTURES:
+            with self.subTest(case=case["id"]):
+                actual = run_case(case)
+                OBSERVED.append({"id": case["id"], "input": case["input"], "expected": case["expected"],
+                                 "obtained": actual, "pass": actual == case["expected"]})
+                self.assertEqual(actual, case["expected"])
+
+    def test_no_private_imports_in_core(self):
+        tree = ast.parse((ROOT / "known_cause.py").read_text(encoding="utf-8"))
+        self.assertFalse(any(isinstance(node, (ast.Import, ast.ImportFrom)) for node in ast.walk(tree)))
+        self.assertFalse({name.split(".")[0] for name in new_modules} & FORBIDDEN)
+
+    def test_unknown_returns_no_explanation(self):
+        for case in FIXTURES:
+            if case["expected"]["classification"] is None:
+                with self.subTest(case=case["id"]):
+                    self.assertIsNone(run_case(case)["message"])
+
+    def test_untrusted_state_flags_are_ignored(self):
+        false_flag, true_flag = FIXTURES[-2:]
+        self.assertFalse(false_flag["input"]["untrusted_extra_attributes"]["input_preservation_verified"])
+        self.assertTrue(true_flag["input"]["untrusted_extra_attributes"]["input_preservation_verified"])
+        self.assertEqual(run_case(false_flag), run_case(true_flag))
+        self.assertNotIn("guardad", run_case(true_flag)["message"])
+
+    def test_messages_do_not_claim_caller_state(self):
+        for message in known_cause.PROVIDER_FAILURE_MESSAGES.values():
+            for word in ("guardad", "recuperad", "finalizad", "OpenAI"):
+                self.assertNotIn(word, message)
+
+    def test_message_interface_has_no_persistence_parameter(self):
+        tree = ast.parse((ROOT / "known_cause.py").read_text(encoding="utf-8"))
+        function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
+                        and node.name == "_provider_failure_message")
+        self.assertEqual([arg.arg for arg in function.args.args], ["error", "calls"])
+        self.assertIsNone(function.args.kwarg)
+        self.assertEqual(function.args.kwonlyargs, [])
+
+    def test_examples_match_synthetic_cases(self):
+        module = load_module("known_cause_demo_test", ROOT / "examples.py")
+        rows = module.examples()
+        selected = (FIXTURES[0], FIXTURES[2], FIXTURES[-1])
+        for row, case in zip(rows, selected):
+            self.assertEqual(row["classification"], case["expected"]["classification"])
+            self.assertEqual(row["message"], case["expected"]["message"])
+        self.assertEqual(len(rows), 3)
+
+    def test_documented_status_fallback_distinctions(self):
+        self.assertEqual(known_cause._provider_failure_reason({"status_code": 429}), "RATE_LIMITED")
+        self.assertEqual(known_cause._provider_failure_reason({"code": "credit_balance_exhausted", "status_code": 429}), "CREDITS_EXHAUSTED")
+        self.assertEqual(known_cause._provider_failure_reason({"code": "token_invalidated", "status_code": 401}), "KEY_INVALID")
+        self.assertEqual(known_cause._provider_failure_reason({"status_code": 401}), "KEY_INVALID")
+        self.assertEqual(known_cause._provider_failure_reason({"code": "key_expired", "status_code": 401}), "KEY_EXPIRED")
+
+
+if __name__ == "__main__":
+    unittest.main()

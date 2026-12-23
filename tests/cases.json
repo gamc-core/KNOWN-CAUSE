@@ -1,0 +1,397 @@
+{
+  "kind": "synthetic only; no provider call or human conversation",
+  "persistence_note": "No persistence interface exists; the last two cases verify that arbitrary exception attributes are ignored, not that storage occurred.",
+  "cases": [
+    {
+      "id": "credit-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "credit_balance_exhausted",
+          "status_code": 429,
+          "type": "invalid_request_error"
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "credit_balance_exhausted",
+          "type": "invalid_request_error",
+          "status_code": 429,
+          "source": "exception"
+        },
+        "classification": "CREDITS_EXHAUSTED",
+        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+      }
+    },
+    {
+      "id": "invalidated-token-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "token_invalidated",
+          "status_code": 401
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "token_invalidated",
+          "type": null,
+          "status_code": 401,
+          "source": "exception"
+        },
+        "classification": "KEY_INVALID",
+        "message": "La llamada al proveedor fue rechazada por un problema de autenticación."
+      }
+    },
+    {
+      "id": "no-code-or-status",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {},
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": null,
+        "classification": null,
+        "message": null
+      }
+    },
+    {
+      "id": "400-with-unknown-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "synthetic_unrecognized",
+          "status_code": 400
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "synthetic_unrecognized",
+          "type": null,
+          "status_code": 400,
+          "source": "exception"
+        },
+        "classification": null,
+        "message": null
+      }
+    },
+    {
+      "id": "429-without-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "status_code": 429
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": null,
+          "type": null,
+          "status_code": 429,
+          "source": "exception"
+        },
+        "classification": "RATE_LIMITED",
+        "message": "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas."
+      }
+    },
+    {
+      "id": "429-with-unknown-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "synthetic_unrecognized",
+          "status_code": 429
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "synthetic_unrecognized",
+          "type": null,
+          "status_code": 429,
+          "source": "exception"
+        },
+        "classification": "RATE_LIMITED",
+        "message": "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas."
+      }
+    },
+    {
+      "id": "401-without-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "status_code": 401
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": null,
+          "type": null,
+          "status_code": 401,
+          "source": "exception"
+        },
+        "classification": "KEY_INVALID",
+        "message": "La llamada al proveedor fue rechazada por un problema de autenticación."
+      }
+    },
+    {
+      "id": "401-with-expired-key-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "key_expired",
+          "status_code": 401
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "key_expired",
+          "type": null,
+          "status_code": 401,
+          "source": "exception"
+        },
+        "classification": "KEY_EXPIRED",
+        "message": "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido."
+      }
+    },
+    {
+      "id": "403-without-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "status_code": 403
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": null,
+          "type": null,
+          "status_code": 403,
+          "source": "exception"
+        },
+        "classification": "NO_PERMISSION",
+        "message": "La llamada al proveedor falló. El proveedor no autoriza esta operación."
+      }
+    },
+    {
+      "id": "timeout-class",
+      "input": {
+        "exception_class": "APITimeoutError",
+        "attributes": {},
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "APITimeoutError",
+          "code": null,
+          "type": null,
+          "status_code": null,
+          "source": "exception"
+        },
+        "classification": "TIMEOUT",
+        "message": "El proveedor no respondió a tiempo."
+      }
+    },
+    {
+      "id": "connection-class",
+      "input": {
+        "exception_class": "APIConnectionError",
+        "attributes": {},
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "APIConnectionError",
+          "code": null,
+          "type": null,
+          "status_code": null,
+          "source": "exception"
+        },
+        "classification": "NO_CONNECTION",
+        "message": "No se pudo establecer conexión con el proveedor."
+      }
+    },
+    {
+      "id": "503-without-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "status_code": 503
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": null,
+          "type": null,
+          "status_code": 503,
+          "source": "exception"
+        },
+        "classification": "PROVIDER_ERROR",
+        "message": "El proveedor respondió con un error."
+      }
+    },
+    {
+      "id": "call-record-with-credit-code",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {},
+        "mode": "record",
+        "calls": [
+          {
+            "error": {
+              "type": "SyntheticProviderError",
+              "code": "credit_balance_exhausted"
+            }
+          }
+        ],
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "credit_balance_exhausted",
+          "type": null,
+          "status_code": null,
+          "source": "provider_call_record"
+        },
+        "classification": "CREDITS_EXHAUSTED",
+        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+      }
+    },
+    {
+      "id": "declared-cause",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "token_invalidated",
+          "status_code": 401
+        },
+        "mode": "cause",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "token_invalidated",
+          "type": null,
+          "status_code": 401,
+          "source": "exception"
+        },
+        "classification": "KEY_INVALID",
+        "message": "La llamada al proveedor fue rechazada por un problema de autenticación."
+      }
+    },
+    {
+      "id": "codes-in-message-text-are-ignored",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {},
+        "mode": "text_only",
+        "calls": null,
+        "untrusted_extra_attributes": {}
+      },
+      "expected": {
+        "evidence": null,
+        "classification": null,
+        "message": null
+      }
+    },
+    {
+      "id": "false-caller-flags-are-ignored",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "credit_balance_exhausted",
+          "status_code": 429
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {
+          "input_preservation_verified": false,
+          "task_completed": false
+        }
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "credit_balance_exhausted",
+          "type": null,
+          "status_code": 429,
+          "source": "exception"
+        },
+        "classification": "CREDITS_EXHAUSTED",
+        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+      }
+    },
+    {
+      "id": "true-caller-flags-are-ignored",
+      "input": {
+        "exception_class": "SyntheticProviderError",
+        "attributes": {
+          "code": "credit_balance_exhausted",
+          "status_code": 429
+        },
+        "mode": "error",
+        "calls": null,
+        "untrusted_extra_attributes": {
+          "input_preservation_verified": true,
+          "task_completed": true
+        }
+      },
+      "expected": {
+        "evidence": {
+          "exception": "SyntheticProviderError",
+          "code": "credit_balance_exhausted",
+          "type": null,
+          "status_code": 429,
+          "source": "exception"
+        },
+        "classification": "CREDITS_EXHAUSTED",
+        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+      }
+    }
+  ]
+}
