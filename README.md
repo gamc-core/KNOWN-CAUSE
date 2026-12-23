@@ -1,4 +1,6 @@
-# Known Cause — what failed in a call to an AI service
+# Known Cause
+
+**Says why an AI call failed, only when the error proves it.**
 
 This error arrives:
 
@@ -16,9 +18,9 @@ La llamada al proveedor falló. Se agotaron los créditos de la API.
 "The call to the provider failed. The API credit ran out."
 **Known Cause's messages are in Spanish. This guide is in English.**
 
-Known Cause is one Python file for people who write programs that call an AI service.
-It is useful when a call fails and the program has to tell someone why. If the
-error does not show the cause, Known Cause returns `None` instead of guessing.
+Known Cause is one Python file for people who write programs that call an AI
+service. It is useful when a call fails and the program has to tell someone why.
+If the error does not show the cause, it returns `None` instead of guessing.
 
 [Try it](#try-it) · [Two 429 errors](#two-429-errors) ·
 [Use it in a program](#use-it-in-a-program) ·
