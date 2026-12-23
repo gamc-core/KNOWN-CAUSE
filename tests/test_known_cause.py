@@ -159,6 +159,29 @@ class KnownCauseTests(unittest.TestCase):
         record = [{"error": {"type": "ProviderError", "code": "key_expired"}}]
         self.assertEqual(known_cause.classify(known_cause.read_evidence(wrapper, record)), "KEY_EXPIRED")
 
+    def test_an_intermediate_error_does_not_hide_the_cause(self):
+        def chain(*errors):
+            for outer, inner in zip(errors, errors[1:]):
+                outer.__cause__ = inner
+            return known_cause.classify(known_cause.read_evidence(errors[0]))
+
+        def credit():
+            return provider_error(code="credit_balance_exhausted", status_code=429)
+
+        self.assertEqual(chain(provider_error("GatewayError", status_code=502), credit()), "CREDITS_EXHAUSTED")
+        self.assertEqual(chain(provider_error("AppError", code="E_UPSTREAM"), credit()), "CREDITS_EXHAUSTED")
+        self.assertEqual(chain(provider_error("Wrapper", status_code=True), credit()), "CREDITS_EXHAUSTED")
+        self.assertEqual(chain(provider_error(status_code=502), provider_error("APITimeoutError")), "TIMEOUT")
+        self.assertEqual(chain(provider_error("AppError", code="E_UPSTREAM"), provider_error(status_code=502),
+                               credit()), "CREDITS_EXHAUSTED")
+        # A recognized code is more specific than a deeper bare status.
+        self.assertEqual(chain(credit(), provider_error(status_code=503)), "CREDITS_EXHAUSTED")
+        # Nothing recognized: the outermost evidence is kept and nothing is explained.
+        self.assertIsNone(chain(provider_error("AppError", code="E_UPSTREAM"), provider_error(status_code=404)))
+
+    def test_a_boolean_is_not_a_status(self):
+        self.assertIsNone(known_cause.read_evidence(provider_error(status_code=True)))
+
 
 if __name__ == "__main__":
     unittest.main()

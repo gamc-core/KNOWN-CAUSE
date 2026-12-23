@@ -42,34 +42,51 @@ def _text(value):
     return value if isinstance(value, str) else None
 
 
+def _status(value):
+    return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _evidence_in(error):
+    name = type(error).__name__
+    code = _text(getattr(error, "code", None))
+    status = _status(getattr(error, "status_code", None))
+    if name not in ("APITimeoutError", "APIConnectionError") and status is None and code is None:
+        return None
+    return {
+        "exception": name,
+        "code": code,
+        "type": _text(getattr(error, "type", None)),
+        "status_code": status,
+        "source": "exception",
+    }
+
+
 def read_evidence(error, calls=None):
     """What the provider itself said about this failure, or None.
 
     Read from the exception and from its declared causes ("raise ... from
     ...").  An exception that was only being handled when this one appeared is
-    not a cause.  Failing that, read from the last call record; when there is
-    an exception, only if the record names its class or that of a cause.
-    Never read from the wording of a message.
+    not a cause.  A recognized code anywhere in that chain comes first; then
+    the deepest error with a category; then the first one with any evidence.
+
+    Failing that, read from the last call record; when there is an exception,
+    only if the record names its class or that of a cause.  Never read from
+    the wording of a message.
     """
     seen = set()
     names = set()
+    found = []
     while error is not None and id(error) not in seen:
         seen.add(id(error))
         names.add(type(error).__name__)
-        name = type(error).__name__
-        code = getattr(error, "code", None)
-        status = getattr(error, "status_code", None)
-        kind = getattr(error, "type", None)
-        if name in ("APITimeoutError", "APIConnectionError") or isinstance(status, int) \
-                or isinstance(code, str):
-            return {
-                "exception": name,
-                "code": _text(code),
-                "type": _text(kind),
-                "status_code": status if isinstance(status, int) else None,
-                "source": "exception",
-            }
+        evidence = _evidence_in(error)
+        if evidence:
+            found.append(evidence)
         error = error.__cause__
+    if found:
+        with_code = [evidence for evidence in found if _category_from_code(evidence)]
+        with_category = [evidence for evidence in found if classify(evidence)]
+        return (with_code or with_category or found[:1])[-1]
     for call in list(calls or ())[-1:]:
         recorded = call.get("error") if isinstance(call, dict) else None
         if isinstance(recorded, dict) and (_text(recorded.get("type")) or _text(recorded.get("code"))):
@@ -85,6 +102,20 @@ def read_evidence(error, calls=None):
     return None
 
 
+def _category_from_code(evidence):
+    code = (_text(evidence.get("code")) or "").strip().lower()
+    kind = (_text(evidence.get("type")) or "").strip().lower()
+    if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
+        return "CREDITS_EXHAUSTED"
+    if code in PROVIDER_EXPIRED_CODES:
+        return "KEY_EXPIRED"
+    if code in PROVIDER_INVALID_KEY_CODES:
+        return "KEY_INVALID"
+    if code in PROVIDER_PERMISSION_CODES:
+        return "NO_PERMISSION"
+    return None
+
+
 def classify(evidence):
     """The one category the evidence establishes, or None.
 
@@ -95,18 +126,11 @@ def classify(evidence):
     """
     if not evidence:
         return None
-    code = (_text(evidence.get("code")) or "").strip().lower() or None
-    kind = (_text(evidence.get("type")) or "").strip().lower() or None
-    status = evidence.get("status_code")
-    exception = _text(evidence.get("exception")) or ""
-    if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
-        return "CREDITS_EXHAUSTED"
-    if code in PROVIDER_EXPIRED_CODES:
-        return "KEY_EXPIRED"
-    if code in PROVIDER_INVALID_KEY_CODES:
-        return "KEY_INVALID"
-    if code in PROVIDER_PERMISSION_CODES:
-        return "NO_PERMISSION"
+    category = _category_from_code(evidence)
+    if category:
+        return category
+    status = _status(evidence.get("status_code"))
+    exception = _text(evidence.get("exception"))
     if exception == "APITimeoutError":
         return "TIMEOUT"
     if exception == "APIConnectionError":
@@ -117,7 +141,7 @@ def classify(evidence):
         return "KEY_INVALID"
     if status == 403 or exception == "PermissionDeniedError":
         return "NO_PERMISSION"
-    if isinstance(status, int) and status >= 500:
+    if status is not None and status >= 500:
         return "PROVIDER_ERROR"
     return None
 
