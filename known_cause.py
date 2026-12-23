@@ -3,8 +3,12 @@
 # See PROVENANCE.md for derivation and LICENSE for the source notice.
 
 PROVIDER_CREDIT_CODES = frozenset({
-    "credit_balance_exhausted", "insufficient_quota",
-    "billing_hard_limit_reached", "quota_exceeded",
+    "credit_balance_exhausted",
+})
+
+
+PROVIDER_LIMIT_CODES = frozenset({
+    "insufficient_quota", "billing_hard_limit_reached", "quota_exceeded",
 })
 
 
@@ -26,6 +30,7 @@ PROVIDER_PERMISSION_CODES = frozenset({
 
 MESSAGES = {
     'CREDITS_EXHAUSTED': "La llamada al proveedor falló. Se agotaron los créditos de la API.",
+    'SPENDING_OR_QUOTA_LIMIT': "El proveedor rechazó la llamada por un límite de gasto o de cuota.",
     'UNSPECIFIED_LIMIT': "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo.",
     'KEY_INVALID': "La llamada al proveedor fue rechazada por un problema de autenticación.",
     'KEY_EXPIRED': "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido.",
@@ -107,6 +112,8 @@ def _category_from_code(evidence):
     kind = (_text(evidence.get("type")) or "").strip().lower()
     if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
         return "CREDITS_EXHAUSTED"
+    if code in PROVIDER_LIMIT_CODES or kind in PROVIDER_LIMIT_CODES:
+        return "SPENDING_OR_QUOTA_LIMIT"
     if code in PROVIDER_EXPIRED_CODES:
         return "KEY_EXPIRED"
     if code in PROVIDER_INVALID_KEY_CODES:

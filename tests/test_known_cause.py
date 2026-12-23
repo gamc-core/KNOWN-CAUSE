@@ -192,6 +192,13 @@ class KnownCauseTests(unittest.TestCase):
             self.assertIn(possible_cause, message)
         self.assertNotEqual(message, known_cause.explain(provider_error(status_code=429, code="credit_balance_exhausted")))
 
+    def test_spending_and_quota_limits_do_not_claim_that_credit_ran_out(self):
+        for code in ("insufficient_quota", "billing_hard_limit_reached", "quota_exceeded"):
+            for error in (provider_error(code=code), provider_error(type=code, status_code=429)):
+                with self.subTest(code=code, attributes=vars(error)):
+                    self.assertEqual(known_cause.classify(known_cause.read_evidence(error)), "SPENDING_OR_QUOTA_LIMIT")
+                    self.assertNotIn("crédito", known_cause.explain(error))
+
 
 if __name__ == "__main__":
     unittest.main()
