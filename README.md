@@ -139,7 +139,8 @@ Known Cause never reads the text of the error message.
 
 - Known Cause trusts what it receives. It does not check that the error came from an
   AI service, so give it only errors from that call.
-- The class names are those of OpenAI's Python library, and the limit codes follow
+- The class names are those of OpenAI's Python library. `slow_down` and the codes
+  that end in `_limit_exceeded` come from
   [OpenAI's error guide](https://developers.openai.com/api/docs/guides/error-codes),
   read on 23 December 2026. Another provider may use names and codes that Known Cause
   does not recognize.
