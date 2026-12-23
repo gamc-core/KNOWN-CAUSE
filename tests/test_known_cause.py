@@ -226,6 +226,11 @@ class KnownCauseTests(unittest.TestCase):
     def test_code_organization_usage_limit_exceeded(self):
         self.check_429_code("organization_usage_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
 
+    def test_the_readme_does_not_tell_people_what_to_do_about_an_error(self):
+        readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+        for advice in ("has to add", "have to add", "have to wait", "has to pay"):
+            self.assertNotIn(advice, readme)
+
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]

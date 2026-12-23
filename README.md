@@ -46,8 +46,8 @@ nothing else: no installation, key or internet connection.
 | 429 and `credit_balance_exhausted` | La llamada al proveedor falló. Se agotaron los créditos de la API. | The API credit ran out. |
 | 429 and no code | El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo. | A usage limit was reached. It may be rate, quota, spending or balance. |
 
-The first person has to add credit. The second may only have to wait, but the
-error does not say so, and neither does Known Cause.
+Both arrive with the same status. Only the first one shows that the balance ran
+out. Neither says who pays for the request or what to do next.
 
 ## Use it in a program
 
