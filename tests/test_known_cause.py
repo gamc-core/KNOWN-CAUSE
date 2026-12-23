@@ -24,6 +24,13 @@ OBSERVED = []
 FIXTURES = json.loads((ROOT / "tests" / "cases.json").read_text(encoding="utf-8"))["cases"]
 
 
+def provider_error(name="ProviderError", **attributes):
+    error = type(name, (Exception,), {})("synthetic error")
+    for key, value in attributes.items():
+        setattr(error, key, value)
+    return error
+
+
 def run_case(case):
     values = case["input"]
     error_type = type(values["exception_class"], (Exception,), {})
@@ -118,6 +125,39 @@ class KnownCauseTests(unittest.TestCase):
                 with self.subTest(later=later, error=error):
                     self.assertIsNone(known_cause.explain(error, [failed] + later))
         self.assertEqual(known_cause.classify(known_cause.read_evidence(None, [{"error": None}, failed])), "CREDITS_EXHAUSTED")
+
+    def test_a_local_failure_is_not_blamed_on_an_earlier_provider_error(self):
+        provider = provider_error(code="credit_balance_exhausted", status_code=429)
+
+        def implicit():
+            try:
+                raise provider
+            except Exception:
+                {}["missing key"]
+
+        def suppressed():
+            try:
+                raise provider
+            except Exception:
+                raise RuntimeError("disk full") from None
+
+        last_call = [{"error": {"type": "ProviderError", "code": "credit_balance_exhausted"}}]
+        for function in (implicit, suppressed):
+            for calls in (None, last_call):
+                with self.subTest(case=function.__name__, calls=calls):
+                    try:
+                        function()
+                    except Exception as local_failure:
+                        self.assertIsNone(known_cause.explain(local_failure, calls))
+
+    def test_a_declared_cause_is_followed(self):
+        provider = provider_error(status_code=503)
+        wrapper = RuntimeError("request failed")
+        wrapper.__cause__ = provider
+        self.assertEqual(known_cause.classify(known_cause.read_evidence(wrapper)), "PROVIDER_ERROR")
+        wrapper.__cause__ = type("ProviderError", (Exception,), {})("no metadata")
+        record = [{"error": {"type": "ProviderError", "code": "key_expired"}}]
+        self.assertEqual(known_cause.classify(known_cause.read_evidence(wrapper, record)), "KEY_EXPIRED")
 
 
 if __name__ == "__main__":

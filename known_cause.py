@@ -45,13 +45,17 @@ def _text(value):
 def read_evidence(error, calls=None):
     """What the provider itself said about this failure, or None.
 
-    Read from the exception and the exceptions it was raised from, and failing
-    that from the call record the turn already kept.  Never from how the
-    message looked or how long the wait felt.
+    Read from the exception and from its declared causes ("raise ... from
+    ...").  An exception that was only being handled when this one appeared is
+    not a cause.  Failing that, read from the last call record; when there is
+    an exception, only if the record names its class or that of a cause.
+    Never read from the wording of a message.
     """
     seen = set()
+    names = set()
     while error is not None and id(error) not in seen:
         seen.add(id(error))
+        names.add(type(error).__name__)
         name = type(error).__name__
         code = getattr(error, "code", None)
         status = getattr(error, "status_code", None)
@@ -65,10 +69,12 @@ def read_evidence(error, calls=None):
                 "status_code": status if isinstance(status, int) else None,
                 "source": "exception",
             }
-        error = error.__cause__ or error.__context__
+        error = error.__cause__
     for call in list(calls or ())[-1:]:
         recorded = call.get("error") if isinstance(call, dict) else None
         if isinstance(recorded, dict) and (_text(recorded.get("type")) or _text(recorded.get("code"))):
+            if names and _text(recorded.get("type")) not in names:
+                return None
             return {
                 "exception": _text(recorded.get("type")),
                 "code": _text(recorded.get("code")),
