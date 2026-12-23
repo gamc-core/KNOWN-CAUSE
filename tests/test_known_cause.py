@@ -193,7 +193,7 @@ class KnownCauseTests(unittest.TestCase):
         for evidence in (by_status, by_class):
             self.assertEqual(known_cause.classify(evidence), "UNSPECIFIED_LIMIT")
         message = known_cause.explain(provider_error(status_code=429))
-        for possible_cause in ("Puede ser", "frecuencia", "cuota", "gasto", "saldo"):
+        for possible_cause in ("puede ser", "frecuencia", "cuota", "gasto", "saldo", "otra"):
             self.assertIn(possible_cause, message)
         self.assertNotEqual(message, known_cause.explain(provider_error(status_code=429, code="credit_balance_exhausted")))
 
@@ -252,6 +252,13 @@ class KnownCauseTests(unittest.TestCase):
         opening = (ROOT / "README.md").read_text(encoding="utf-8").split("## ")[0]
         for name in ("OpenAI's Python library", "`requests`", "`urllib`"):
             self.assertIn(name, opening)
+
+    def test_messages_do_not_claim_more_than_the_error_shows(self):
+        messages = known_cause.MESSAGES
+        self.assertIn("saldo", messages["SPENDING_OR_QUOTA_LIMIT"])
+        self.assertNotIn("establecer", messages["NO_CONNECTION"])
+        self.assertNotIn("no respondió", messages["TIMEOUT"])
+        self.assertNotIn("clave", messages["KEY_EXPIRED"])
 
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")

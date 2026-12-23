@@ -110,7 +110,7 @@
           "source": "exception"
         },
         "classification": "UNSPECIFIED_LIMIT",
-        "message": "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo."
+        "message": "El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
       }
     },
     {
@@ -134,7 +134,7 @@
           "source": "exception"
         },
         "classification": "UNSPECIFIED_LIMIT",
-        "message": "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo."
+        "message": "El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
       }
     },
     {
@@ -181,7 +181,7 @@
           "source": "exception"
         },
         "classification": "KEY_EXPIRED",
-        "message": "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido."
+        "message": "La llamada al proveedor falló. La credencial de acceso al proveedor ha vencido."
       }
     },
     {
@@ -225,7 +225,7 @@
           "source": "exception"
         },
         "classification": "TIMEOUT",
-        "message": "El proveedor no respondió a tiempo."
+        "message": "La llamada al proveedor superó el tiempo de espera."
       }
     },
     {
@@ -246,7 +246,7 @@
           "source": "exception"
         },
         "classification": "NO_CONNECTION",
-        "message": "No se pudo establecer conexión con el proveedor."
+        "message": "Hubo un problema de conexión con el proveedor."
       }
     },
     {
