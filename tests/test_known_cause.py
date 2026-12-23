@@ -1,12 +1,15 @@
 """Portable checks over synthetic inputs; no historical source or SDK required."""
 import ast
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 FORBIDDEN = {"openai", "httpx", "requests", "socket", "ctypes"}
 
 
@@ -91,14 +94,15 @@ class KnownCauseTests(unittest.TestCase):
         self.assertIsNone(function.args.kwarg)
         self.assertEqual(function.args.kwonlyargs, [])
 
-    def test_examples_match_synthetic_cases(self):
-        module = load_module("known_cause_demo_test", ROOT / "examples.py")
-        rows = module.examples()
-        selected = (FIXTURES[0], FIXTURES[2], FIXTURES[-1])
-        for row, case in zip(rows, selected):
-            self.assertEqual(row["classification"], case["expected"]["classification"])
-            self.assertEqual(row["message"], case["expected"]["message"])
-        self.assertEqual(len(rows), 3)
+    def test_examples_print_their_messages_with_accents(self):
+        output = io.TextIOWrapper(io.BytesIO(), encoding="ascii")
+        with contextlib.redirect_stdout(output):
+            load_module("known_cause_examples_test", ROOT / "examples.py").main()
+        output.flush()
+        printed = output.buffer.getvalue().decode("utf-8")
+        self.assertIn(known_cause.MESSAGES["CREDITS_EXHAUSTED"], printed)
+        self.assertIn(known_cause.MESSAGES["UNSPECIFIED_LIMIT"], printed)
+        self.assertIn("Known Cause:   None", printed)
 
     def test_documented_status_fallback_distinctions(self):
         self.assertEqual(known_cause.classify({"status_code": 429}), "UNSPECIFIED_LIMIT")

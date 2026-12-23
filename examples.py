@@ -1,39 +1,31 @@
-"""Three local, synthetic examples. No provider SDK or credentials."""
-import importlib.util
-import json
-from pathlib import Path
+"""Three simulated errors and what Known Cause says about each one."""
+import sys
+
+from known_cause import explain
 
 
-def load_known_cause():
-    path = Path(__file__).resolve().parent / "known_cause.py"
-    spec = importlib.util.spec_from_file_location("known_cause_example", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-class SyntheticProviderError(Exception):
+class ProviderError(Exception):
     pass
 
 
-def examples():
-    known_cause = load_known_cause()
-    known = SyntheticProviderError("Synthetic error")
-    known.code = "credit_balance_exhausted"
-    known.status_code = 429
-    unknown = SyntheticProviderError("An ambiguous synthetic error")
-    flagged = SyntheticProviderError("Synthetic error with an untrusted flag")
-    flagged.code = "credit_balance_exhausted"
-    flagged.status_code = 429
-    flagged.input_preservation_verified = True
-    rows = []
-    for name, error in (("known_code", known), ("insufficient_evidence", unknown),
-                        ("untrusted_saved_flag", flagged)):
-        evidence = known_cause.read_evidence(error)
-        rows.append({"example": name, "classification": known_cause.classify(evidence),
-                     "message": known_cause.explain(error)})
-    return rows
+EXAMPLES = (
+    ("A 429 with a credit code", {"status_code": 429, "code": "credit_balance_exhausted"}),
+    ("A 429 without a code", {"status_code": 429}),
+    ("An error with no code or status", {}),
+)
+
+
+def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    for title, attributes in EXAMPLES:
+        error = ProviderError("simulated error")
+        for name, value in attributes.items():
+            setattr(error, name, value)
+        print(title)
+        print("  error:", attributes or "nothing Known Cause can use")
+        print("  Known Cause:  ", explain(error))
+        print()
 
 
 if __name__ == "__main__":
-    print(json.dumps(examples(), ensure_ascii=True, indent=2))
+    main()
