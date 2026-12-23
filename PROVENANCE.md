@@ -40,6 +40,15 @@ its own commit, with a test where behavior changed:
 - A 429 without a recognized code no longer names a cause.
 - Spending and quota limits are no longer reported as exhausted credit.
 - The functions have public names, and the documentation was rewritten.
+- The limit codes that OpenAI documents for a 429 are recognized.
+
+`Known Cause Executor <known-cause-executor@local.invalid>` is the local Git identity used for
+these commits. It is not a person or an account. Claude Code made them, as the
+`Co-Authored-By` line in each one says.
+
+These commits were rebuilt once, on the same day and before any publication, to
+use that identity and to describe the source system without naming it. Their
+order, dates and corrections were kept.
 
 The reviewer of 18 December and the author of these corrections are the same
 tool. That review does not cover this version.
