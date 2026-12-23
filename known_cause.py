@@ -24,7 +24,7 @@ PROVIDER_PERMISSION_CODES = frozenset({
 })
 
 
-PROVIDER_FAILURE_MESSAGES = {
+MESSAGES = {
     'CREDITS_EXHAUSTED': "La llamada al proveedor falló. Se agotaron los créditos de la API.",
     'RATE_LIMITED': "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas.",
     'KEY_INVALID': "La llamada al proveedor fue rechazada por un problema de autenticación.",
@@ -38,7 +38,7 @@ PROVIDER_FAILURE_MESSAGES = {
 
 
 
-def _provider_failure_evidence(error, calls=None):
+def read_evidence(error, calls=None):
     """What the provider itself said about this failure, or None.
 
     Read from the exception and the exceptions it was raised from, and failing
@@ -75,7 +75,7 @@ def _provider_failure_evidence(error, calls=None):
     return None
 
 
-def _provider_failure_reason(evidence):
+def classify(evidence):
     """The one category the evidence establishes, or None.
 
     A status alone is a category and is reported as that category: a 429
@@ -112,7 +112,7 @@ def _provider_failure_reason(evidence):
     return None
 
 
-def _provider_failure_message(error, calls=None):
+def explain(error, calls=None):
     """One short human sentence for a failure the provider explained, or None.
 
     Formed from the evidence already captured, with no further inference and
@@ -120,8 +120,8 @@ def _provider_failure_message(error, calls=None):
     reached.  An unexplained failure returns None; any fallback message is the
     caller's responsibility. No persistence or task state is asserted here.
     """
-    reason = _provider_failure_reason(_provider_failure_evidence(error, calls))
+    reason = classify(read_evidence(error, calls))
     if reason is None:
         return None
-    return PROVIDER_FAILURE_MESSAGES[reason]
+    return MESSAGES[reason]
 

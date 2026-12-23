@@ -29,9 +29,9 @@ def examples():
     rows = []
     for name, error in (("known_code", known), ("insufficient_evidence", unknown),
                         ("untrusted_saved_flag", flagged)):
-        evidence = known_cause._provider_failure_evidence(error)
-        rows.append({"example": name, "classification": known_cause._provider_failure_reason(evidence),
-                     "message": known_cause._provider_failure_message(error)})
+        evidence = known_cause.read_evidence(error)
+        rows.append({"example": name, "classification": known_cause.classify(evidence),
+                     "message": known_cause.explain(error)})
     return rows
 
 

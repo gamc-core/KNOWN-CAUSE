@@ -37,15 +37,15 @@ as in the verified extraction; the guide is in English.
 From a Python program with this directory on its module path:
 
 ```python
-from known_cause import _provider_failure_evidence, _provider_failure_reason, _provider_failure_message
+from known_cause import read_evidence, classify, explain
 
-evidence = _provider_failure_evidence(error)
-category = _provider_failure_reason(evidence)
-message = _provider_failure_message(error)
+evidence = read_evidence(error)
+category = classify(evidence)
+message = explain(error)
 ```
 
 `error` is a supplied exception object, or `None` when only call records are
-available. These names retain the underscores of the extracted helpers.
+available.
 There is no command-line classifier, adapter or persistence interface.
 
 An optional `calls` iterable of dictionaries supplies a fallback: entries may

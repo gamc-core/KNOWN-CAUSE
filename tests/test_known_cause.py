@@ -37,9 +37,9 @@ def run_case(case):
         wrapper = Exception("Synthetic wrapper")
         wrapper.__cause__ = error
         error = wrapper
-    evidence = known_cause._provider_failure_evidence(error, values["calls"])
-    return {"evidence": evidence, "classification": known_cause._provider_failure_reason(evidence),
-            "message": known_cause._provider_failure_message(error, values["calls"])}
+    evidence = known_cause.read_evidence(error, values["calls"])
+    return {"evidence": evidence, "classification": known_cause.classify(evidence),
+            "message": known_cause.explain(error, values["calls"])}
 
 
 class KnownCauseTests(unittest.TestCase):
@@ -72,14 +72,14 @@ class KnownCauseTests(unittest.TestCase):
         self.assertNotIn("guardad", run_case(true_flag)["message"])
 
     def test_messages_do_not_claim_caller_state(self):
-        for message in known_cause.PROVIDER_FAILURE_MESSAGES.values():
+        for message in known_cause.MESSAGES.values():
             for word in ("guardad", "recuperad", "finalizad", "OpenAI"):
                 self.assertNotIn(word, message)
 
     def test_message_interface_has_no_persistence_parameter(self):
         tree = ast.parse((ROOT / "known_cause.py").read_text(encoding="utf-8"))
         function = next(node for node in tree.body if isinstance(node, ast.FunctionDef)
-                        and node.name == "_provider_failure_message")
+                        and node.name == "explain")
         self.assertEqual([arg.arg for arg in function.args.args], ["error", "calls"])
         self.assertIsNone(function.args.kwarg)
         self.assertEqual(function.args.kwonlyargs, [])
@@ -94,11 +94,11 @@ class KnownCauseTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
 
     def test_documented_status_fallback_distinctions(self):
-        self.assertEqual(known_cause._provider_failure_reason({"status_code": 429}), "RATE_LIMITED")
-        self.assertEqual(known_cause._provider_failure_reason({"code": "credit_balance_exhausted", "status_code": 429}), "CREDITS_EXHAUSTED")
-        self.assertEqual(known_cause._provider_failure_reason({"code": "token_invalidated", "status_code": 401}), "KEY_INVALID")
-        self.assertEqual(known_cause._provider_failure_reason({"status_code": 401}), "KEY_INVALID")
-        self.assertEqual(known_cause._provider_failure_reason({"code": "key_expired", "status_code": 401}), "KEY_EXPIRED")
+        self.assertEqual(known_cause.classify({"status_code": 429}), "RATE_LIMITED")
+        self.assertEqual(known_cause.classify({"code": "credit_balance_exhausted", "status_code": 429}), "CREDITS_EXHAUSTED")
+        self.assertEqual(known_cause.classify({"code": "token_invalidated", "status_code": 401}), "KEY_INVALID")
+        self.assertEqual(known_cause.classify({"status_code": 401}), "KEY_INVALID")
+        self.assertEqual(known_cause.classify({"code": "key_expired", "status_code": 401}), "KEY_EXPIRED")
 
 
 if __name__ == "__main__":
