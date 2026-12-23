@@ -260,6 +260,13 @@ class KnownCauseTests(unittest.TestCase):
         self.assertNotIn("no respondió", messages["TIMEOUT"])
         self.assertNotIn("clave", messages["KEY_EXPIRED"])
 
+    def test_messages_use_plain_words(self):
+        for category, message in known_cause.MESSAGES.items():
+            with self.subTest(category=category):
+                self.assertIn("servicio de IA", message)
+                for word in ("proveedor", "llamada", "falló", "API"):
+                    self.assertNotIn(word, message)
+
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]

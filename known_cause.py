@@ -29,16 +29,16 @@ PROVIDER_PERMISSION_CODES = frozenset({
 })
 
 MESSAGES = {
-    "CREDITS_EXHAUSTED": "La llamada al proveedor falló. Se agotaron los créditos de la API.",
-    "SPENDING_OR_QUOTA_LIMIT": "El proveedor rechazó la llamada por el saldo, o por un límite de gasto, de cuota o de uso.",
-    "RATE_LIMITED": "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas.",
-    "UNSPECIFIED_LIMIT": "El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra.",
-    "KEY_INVALID": "La llamada al proveedor fue rechazada por un problema de autenticación.",
-    "KEY_EXPIRED": "La llamada al proveedor falló. La credencial de acceso al proveedor ha vencido.",
-    "NO_PERMISSION": "La llamada al proveedor falló. El proveedor no autoriza esta operación.",
-    "NO_CONNECTION": "Hubo un problema de conexión con el proveedor.",
-    "TIMEOUT": "La llamada al proveedor superó el tiempo de espera.",
-    "PROVIDER_ERROR": "El proveedor respondió con un error.",
+    "CREDITS_EXHAUSTED": "Se agotó el saldo de créditos para esta solicitud al servicio de IA.",
+    "SPENDING_OR_QUOTA_LIMIT": "El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso.",
+    "RATE_LIMITED": "El servicio de IA rechazó la solicitud por sus límites de frecuencia.",
+    "UNSPECIFIED_LIMIT": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra.",
+    "KEY_INVALID": "El servicio de IA rechazó la solicitud por un problema de autenticación.",
+    "KEY_EXPIRED": "La credencial de acceso al servicio de IA ha vencido.",
+    "NO_PERMISSION": "El servicio de IA no permitió esta solicitud.",
+    "NO_CONNECTION": "Hubo un problema de conexión con el servicio de IA.",
+    "TIMEOUT": "La solicitud al servicio de IA superó el tiempo de espera.",
+    "PROVIDER_ERROR": "El servicio de IA devolvió un error.",
 }
 
 

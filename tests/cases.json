@@ -24,7 +24,7 @@
           "source": "exception"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
       }
     },
     {
@@ -48,7 +48,7 @@
           "source": "exception"
         },
         "classification": "KEY_INVALID",
-        "message": "La llamada al proveedor fue rechazada por un problema de autenticación."
+        "message": "El servicio de IA rechazó la solicitud por un problema de autenticación."
       }
     },
     {
@@ -110,7 +110,7 @@
           "source": "exception"
         },
         "classification": "UNSPECIFIED_LIMIT",
-        "message": "El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
+        "message": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
       }
     },
     {
@@ -134,7 +134,7 @@
           "source": "exception"
         },
         "classification": "UNSPECIFIED_LIMIT",
-        "message": "El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
+        "message": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra."
       }
     },
     {
@@ -157,7 +157,7 @@
           "source": "exception"
         },
         "classification": "KEY_INVALID",
-        "message": "La llamada al proveedor fue rechazada por un problema de autenticación."
+        "message": "El servicio de IA rechazó la solicitud por un problema de autenticación."
       }
     },
     {
@@ -181,7 +181,7 @@
           "source": "exception"
         },
         "classification": "KEY_EXPIRED",
-        "message": "La llamada al proveedor falló. La credencial de acceso al proveedor ha vencido."
+        "message": "La credencial de acceso al servicio de IA ha vencido."
       }
     },
     {
@@ -204,7 +204,7 @@
           "source": "exception"
         },
         "classification": "NO_PERMISSION",
-        "message": "La llamada al proveedor falló. El proveedor no autoriza esta operación."
+        "message": "El servicio de IA no permitió esta solicitud."
       }
     },
     {
@@ -225,7 +225,7 @@
           "source": "exception"
         },
         "classification": "TIMEOUT",
-        "message": "La llamada al proveedor superó el tiempo de espera."
+        "message": "La solicitud al servicio de IA superó el tiempo de espera."
       }
     },
     {
@@ -246,7 +246,7 @@
           "source": "exception"
         },
         "classification": "NO_CONNECTION",
-        "message": "Hubo un problema de conexión con el proveedor."
+        "message": "Hubo un problema de conexión con el servicio de IA."
       }
     },
     {
@@ -269,7 +269,7 @@
           "source": "exception"
         },
         "classification": "PROVIDER_ERROR",
-        "message": "El proveedor respondió con un error."
+        "message": "El servicio de IA devolvió un error."
       }
     },
     {
@@ -297,7 +297,7 @@
           "source": "provider_call_record"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
       }
     },
     {
@@ -321,7 +321,7 @@
           "source": "exception"
         },
         "classification": "KEY_INVALID",
-        "message": "La llamada al proveedor fue rechazada por un problema de autenticación."
+        "message": "El servicio de IA rechazó la solicitud por un problema de autenticación."
       }
     },
     {
@@ -363,7 +363,7 @@
           "source": "exception"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
       }
     },
     {
@@ -390,7 +390,7 @@
           "source": "exception"
         },
         "classification": "CREDITS_EXHAUSTED",
-        "message": "La llamada al proveedor falló. Se agotaron los créditos de la API."
+        "message": "Se agotó el saldo de créditos para esta solicitud al servicio de IA."
       }
     }
   ]

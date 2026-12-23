@@ -12,10 +12,10 @@ code        = "credit_balance_exhausted"
 Known Cause says this:
 
 ```text
-La llamada al proveedor falló. Se agotaron los créditos de la API.
+Se agotó el saldo de créditos para esta solicitud al servicio de IA.
 ```
 
-"The call to the provider failed. The API credit ran out."
+"The credit balance for this request to the AI service has run out."
 **Known Cause's messages are in Spanish. This guide is in English.**
 
 Known Cause is one Python file for people who write programs that call an AI
@@ -47,8 +47,8 @@ nothing else: no installation, key or internet connection.
 
 | The error brings | Known Cause says | In English |
 | --- | --- | --- |
-| 429 and `credit_balance_exhausted` | La llamada al proveedor falló. Se agotaron los créditos de la API. | The API credit ran out. |
-| 429 and no code | El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. | The call was rejected. The cause may be a rate, quota, spending or balance limit, or something else. |
+| 429 and `credit_balance_exhausted` | Se agotó el saldo de créditos para esta solicitud al servicio de IA. | The credit balance for this request to the AI service has run out. |
+| 429 and no code | El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
 
 Both arrive with the same status. Only the first one shows that the balance ran
 out. Neither says who pays for the request or what to do next.
@@ -111,16 +111,16 @@ an exception of your own with those two attributes, as in the example above:
 
 | Category | When | Message |
 | --- | --- | --- |
-| `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | La llamada al proveedor falló. Se agotaron los créditos de la API. |
-| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached`, `quota_exceeded`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` or `organization_usage_limit_exceeded` | El proveedor rechazó la llamada por el saldo, o por un límite de gasto, de cuota o de uso. |
-| `RATE_LIMITED` | Code `rate_limit_exceeded` or `slow_down` | La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas. |
-| `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | El proveedor rechazó la llamada. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. |
-| `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | La llamada al proveedor fue rechazada por un problema de autenticación. |
-| `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | La llamada al proveedor falló. La credencial de acceso al proveedor ha vencido. |
-| `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | La llamada al proveedor falló. El proveedor no autoriza esta operación. |
-| `NO_CONNECTION` | `APIConnectionError` | Hubo un problema de conexión con el proveedor. |
-| `TIMEOUT` | `APITimeoutError` | La llamada al proveedor superó el tiempo de espera. |
-| `PROVIDER_ERROR` | 500 or higher | El proveedor respondió con un error. |
+| `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | Se agotó el saldo de créditos para esta solicitud al servicio de IA. |
+| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached`, `quota_exceeded`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` or `organization_usage_limit_exceeded` | El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso. |
+| `RATE_LIMITED` | Code `rate_limit_exceeded` or `slow_down` | El servicio de IA rechazó la solicitud por sus límites de frecuencia. |
+| `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. |
+| `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | El servicio de IA rechazó la solicitud por un problema de autenticación. |
+| `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | La credencial de acceso al servicio de IA ha vencido. |
+| `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | El servicio de IA no permitió esta solicitud. |
+| `NO_CONNECTION` | `APIConnectionError` | Hubo un problema de conexión con el servicio de IA. |
+| `TIMEOUT` | `APITimeoutError` | La solicitud al servicio de IA superó el tiempo de espera. |
+| `PROVIDER_ERROR` | 500 or higher | El servicio de IA devolvió un error. |
 
 Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
 `ConnectionError` and `TimeoutError`.
