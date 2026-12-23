@@ -1,46 +1,38 @@
-# Known Cause - provider error evidence, classification and bounded messages.
-# Preserved-source SHA-256: a4b1cd67108d053e24635a3c1b378a9a99d8f7eae9e29f82e51548e00226515d
-# See PROVENANCE.md for derivation and LICENSE for the source notice.
+# Known Cause: says what failed in a call to an AI service, or nothing if it cannot tell.
+# MIT License, see LICENSE.
 
 PROVIDER_CREDIT_CODES = frozenset({
     "credit_balance_exhausted",
 })
 
-
 PROVIDER_LIMIT_CODES = frozenset({
     "insufficient_quota", "billing_hard_limit_reached", "quota_exceeded",
 })
 
-
 PROVIDER_EXPIRED_CODES = frozenset({
     "token_expired", "expired_token", "key_expired", "credential_expired",
 })
-
 
 PROVIDER_INVALID_KEY_CODES = frozenset({
     "token_invalidated", "invalid_api_key", "invalid_token",
     "token_revoked", "account_deactivated",
 })
 
-
 PROVIDER_PERMISSION_CODES = frozenset({
     "insufficient_permissions", "permission_denied", "unsupported_country_region_territory",
 })
 
-
 MESSAGES = {
-    'CREDITS_EXHAUSTED': "La llamada al proveedor falló. Se agotaron los créditos de la API.",
-    'SPENDING_OR_QUOTA_LIMIT': "El proveedor rechazó la llamada por un límite de gasto o de cuota.",
-    'UNSPECIFIED_LIMIT': "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo.",
-    'KEY_INVALID': "La llamada al proveedor fue rechazada por un problema de autenticación.",
-    'KEY_EXPIRED': "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido.",
-    'NO_PERMISSION': "La llamada al proveedor falló. El proveedor no autoriza esta operación.",
-    'NO_CONNECTION': "No se pudo establecer conexión con el proveedor.",
-    'TIMEOUT': "El proveedor no respondió a tiempo.",
-    'PROVIDER_ERROR': "El proveedor respondió con un error.",
+    "CREDITS_EXHAUSTED": "La llamada al proveedor falló. Se agotaron los créditos de la API.",
+    "SPENDING_OR_QUOTA_LIMIT": "El proveedor rechazó la llamada por un límite de gasto o de cuota.",
+    "UNSPECIFIED_LIMIT": "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo.",
+    "KEY_INVALID": "La llamada al proveedor fue rechazada por un problema de autenticación.",
+    "KEY_EXPIRED": "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido.",
+    "NO_PERMISSION": "La llamada al proveedor falló. El proveedor no autoriza esta operación.",
+    "NO_CONNECTION": "No se pudo establecer conexión con el proveedor.",
+    "TIMEOUT": "El proveedor no respondió a tiempo.",
+    "PROVIDER_ERROR": "El proveedor respondió con un error.",
 }
-
-
 
 
 def _text(value):
@@ -126,10 +118,10 @@ def _category_from_code(evidence):
 def classify(evidence):
     """The one category the evidence establishes, or None.
 
-    A status alone is a category and is reported as that category: a 429
-    without a recognized code is a limit of unknown kind, and
-    a 401 without an expiry code is a key that is no longer valid, not an
-    expired one.
+    A recognized code comes before the class name and the status.  Without
+    one, a 429 is a limit of unknown kind and a 401 is an authentication
+    problem: neither shows which limit was reached or what is wrong with the
+    key.  Class names are matched exactly; subclasses do not count.
     """
     if not evidence:
         return None
@@ -154,15 +146,12 @@ def classify(evidence):
 
 
 def explain(error, calls=None):
-    """One short human sentence for a failure the provider explained, or None.
+    """One short sentence, in Spanish, for this failure, or None.
 
-    Formed from the evidence already captured, with no further inference and
-    no second call: this has to work precisely when the provider cannot be
-    reached.  An unexplained failure returns None; any fallback message is the
-    caller's responsibility. No persistence or task state is asserted here.
+    None means that Known Cause cannot tell what failed, not that nothing failed.
+    What to say then is up to the caller.
     """
     reason = classify(read_evidence(error, calls))
     if reason is None:
         return None
     return MESSAGES[reason]
-
