@@ -101,7 +101,7 @@ class KnownCauseTests(unittest.TestCase):
         self.assertEqual(len(rows), 3)
 
     def test_documented_status_fallback_distinctions(self):
-        self.assertEqual(known_cause.classify({"status_code": 429}), "RATE_LIMITED")
+        self.assertEqual(known_cause.classify({"status_code": 429}), "UNSPECIFIED_LIMIT")
         self.assertEqual(known_cause.classify({"code": "credit_balance_exhausted", "status_code": 429}), "CREDITS_EXHAUSTED")
         self.assertEqual(known_cause.classify({"code": "token_invalidated", "status_code": 401}), "KEY_INVALID")
         self.assertEqual(known_cause.classify({"status_code": 401}), "KEY_INVALID")
@@ -181,6 +181,16 @@ class KnownCauseTests(unittest.TestCase):
 
     def test_a_boolean_is_not_a_status(self):
         self.assertIsNone(known_cause.read_evidence(provider_error(status_code=True)))
+
+    def test_a_429_without_a_recognized_code_names_no_specific_cause(self):
+        by_status = known_cause.read_evidence(provider_error(status_code=429))
+        by_class = known_cause.read_evidence(None, [{"error": {"type": "RateLimitError"}}])
+        for evidence in (by_status, by_class):
+            self.assertEqual(known_cause.classify(evidence), "UNSPECIFIED_LIMIT")
+        message = known_cause.explain(provider_error(status_code=429))
+        for possible_cause in ("Puede ser", "frecuencia", "cuota", "gasto", "saldo"):
+            self.assertIn(possible_cause, message)
+        self.assertNotEqual(message, known_cause.explain(provider_error(status_code=429, code="credit_balance_exhausted")))
 
 
 if __name__ == "__main__":

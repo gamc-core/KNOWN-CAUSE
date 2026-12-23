@@ -109,8 +109,8 @@
           "status_code": 429,
           "source": "exception"
         },
-        "classification": "RATE_LIMITED",
-        "message": "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas."
+        "classification": "UNSPECIFIED_LIMIT",
+        "message": "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo."
       }
     },
     {
@@ -133,8 +133,8 @@
           "status_code": 429,
           "source": "exception"
         },
-        "classification": "RATE_LIMITED",
-        "message": "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas."
+        "classification": "UNSPECIFIED_LIMIT",
+        "message": "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo."
       }
     },
     {

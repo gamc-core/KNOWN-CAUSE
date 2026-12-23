@@ -26,7 +26,7 @@ PROVIDER_PERMISSION_CODES = frozenset({
 
 MESSAGES = {
     'CREDITS_EXHAUSTED': "La llamada al proveedor falló. Se agotaron los créditos de la API.",
-    'RATE_LIMITED': "La llamada al proveedor falló. El proveedor está limitando la frecuencia de las llamadas.",
+    'UNSPECIFIED_LIMIT': "El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo.",
     'KEY_INVALID': "La llamada al proveedor fue rechazada por un problema de autenticación.",
     'KEY_EXPIRED': "La llamada al proveedor falló. La clave de acceso al proveedor ha vencido.",
     'NO_PERMISSION': "La llamada al proveedor falló. El proveedor no autoriza esta operación.",
@@ -120,7 +120,7 @@ def classify(evidence):
     """The one category the evidence establishes, or None.
 
     A status alone is a category and is reported as that category: a 429
-    without a credit code is a frequency limit, not an exhausted balance, and
+    without a recognized code is a limit of unknown kind, and
     a 401 without an expiry code is a key that is no longer valid, not an
     expired one.
     """
@@ -136,7 +136,7 @@ def classify(evidence):
     if exception == "APIConnectionError":
         return "NO_CONNECTION"
     if status == 429 or exception == "RateLimitError":
-        return "RATE_LIMITED"
+        return "UNSPECIFIED_LIMIT"
     if status == 401 or exception == "AuthenticationError":
         return "KEY_INVALID"
     if status == 403 or exception == "PermissionDeniedError":
