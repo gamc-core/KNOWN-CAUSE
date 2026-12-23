@@ -22,6 +22,10 @@ Known Cause is one Python file for people who write programs that call an AI
 service. It is useful when a call fails and the program has to tell someone why.
 If the error does not show the cause, it returns `None` instead of guessing.
 
+**It is made for the errors of OpenAI's Python library.** Errors from `requests`
+or `urllib` give `None` unless your program
+[adapts them](#errors-from-other-libraries).
+
 [Try it](#try-it) · [Two 429 errors](#two-429-errors) ·
 [Use it in a program](#use-it-in-a-program) ·
 [Categories and messages](#categories-and-messages) ·
@@ -95,6 +99,13 @@ calls = [{"error": {"type": "RateLimitError", "code": "insufficient_quota"}}]
 Use a list, not a generator: a generator can be read only once. If you pass an
 exception as well, the record is used only when the exception gives no evidence
 and the record's `type` is its class name or that of a declared cause.
+
+### Errors from other libraries
+
+Known Cause looks for the status in `status_code` and for the code in `code`.
+`requests` and `urllib` keep them elsewhere. To adapt one of their errors, raise
+an exception of your own with those two attributes, as in the example above:
+`status_code` is a number and `code` is text.
 
 ## Categories and messages
 

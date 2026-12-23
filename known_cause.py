@@ -50,16 +50,23 @@ def _status(value):
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+def _attribute(error, name):
+    try:
+        return getattr(error, name, None)
+    except Exception:
+        return None
+
+
 def _evidence_in(error):
     name = type(error).__name__
-    code = _text(getattr(error, "code", None))
-    status = _status(getattr(error, "status_code", None))
+    code = _text(_attribute(error, "code"))
+    status = _status(_attribute(error, "status_code"))
     if name not in ("APITimeoutError", "APIConnectionError") and status is None and code is None:
         return None
     return {
         "exception": name,
         "code": code,
-        "type": _text(getattr(error, "type", None)),
+        "type": _text(_attribute(error, "type")),
         "status_code": status,
         "source": "exception",
     }

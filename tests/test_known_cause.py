@@ -231,6 +231,28 @@ class KnownCauseTests(unittest.TestCase):
         for advice in ("has to add", "have to add", "have to wait", "has to pay"):
             self.assertNotIn(advice, readme)
 
+    def test_errors_from_other_libraries_need_adapting(self):
+        import urllib.error
+        response = type("Response", (), {"status_code": 429})()
+        others = [
+            urllib.error.HTTPError("http://example.invalid", 429, "Too Many Requests", {}, io.BytesIO()),
+            # Without a body, this one raises KeyError when an attribute is missing.
+            urllib.error.HTTPError("http://example.invalid", 429, "Too Many Requests", {}, None),
+            urllib.error.URLError("no route"),
+            # Same shape as in requests: the status is in error.response.
+            provider_error("HTTPError", response=response),
+            provider_error("ConnectionError", response=None),
+            provider_error("Timeout", response=None),
+        ]
+        for error in others:
+            with self.subTest(error=type(error).__name__):
+                self.assertIsNone(known_cause.explain(error))
+        adapted = provider_error("MyError", status_code=response.status_code, code="slow_down")
+        self.assertEqual(known_cause.classify(known_cause.read_evidence(adapted)), "RATE_LIMITED")
+        opening = (ROOT / "README.md").read_text(encoding="utf-8").split("## ")[0]
+        for name in ("OpenAI's Python library", "`requests`", "`urllib`"):
+            self.assertIn(name, opening)
+
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]
