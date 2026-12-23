@@ -1,10 +1,11 @@
-"""Portable checks over synthetic inputs; no historical source or SDK required."""
+"""Checks with invented inputs. No provider, key or connection is needed."""
 import ast
 import contextlib
 import importlib.util
 import io
 import json
 from pathlib import Path
+import re
 import sys
 import unittest
 
@@ -202,6 +203,25 @@ class KnownCauseTests(unittest.TestCase):
                 with self.subTest(code=code, attributes=vars(error)):
                     self.assertEqual(known_cause.classify(known_cause.read_evidence(error)), "SPENDING_OR_QUOTA_LIMIT")
                     self.assertNotIn("crédito", known_cause.explain(error))
+
+    def test_the_readme_matches_the_code(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        table = readme.split("## Categories and messages")[1].split("## How it decides")[0]
+        rows = [[cell.strip() for cell in line.strip("|").split("|")]
+                for line in table.splitlines() if line.startswith("| `")]
+        self.assertEqual({row[0].strip("`"): row[2] for row in rows}, known_cause.MESSAGES)
+        for category, when, _ in rows:
+            for code in re.findall(r"`([a-z_]+)`", when):
+                self.assertEqual(known_cause.classify({"code": code}), category.strip("`"))
+        documented = set(re.findall(r"`([a-z_]+)`", " ".join(row[1] for row in rows)))
+        recognized = set().union(*(value for name, value in vars(known_cause).items() if name.endswith("_CODES")))
+        self.assertEqual(documented, recognized)
+
+        example = readme.split("```python\n")[1].split("```")[0]
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exec(compile(example, "README example", "exec"), {"__name__": "readme_example"})
+        self.assertEqual(output.getvalue().strip(), known_cause.MESSAGES["CREDITS_EXHAUSTED"])
 
 
 if __name__ == "__main__":

@@ -1,114 +1,162 @@
-# Known Cause
+# Known Cause — what failed in a call to an AI service
 
-An error message can explain a failed provider call and still promise something
-its component cannot verify: “What you wrote was saved.” Known Cause separates those
-responsibilities. Provider error metadata can support a failure category;
-it cannot establish whether the calling application saved a request or can
-recover a task.
-
-This small Python extraction reads supplied error evidence, classifies known
-failures and returns a bounded message. It does not contact a provider.
-
-[Try](#try) · [Use](#use) · [Evidence and categories](#evidence-and-categories) ·
-[Verify](#verify) · [Limits](#limits) · [Origin and license](#origin-and-license)
-
-## Try
-
-Python 3.10+ and its standard library; no installation, SDK or credentials:
+This error arrives:
 
 ```text
-python -I -S -B examples.py
+status_code = 429
+code        = "credit_balance_exhausted"
 ```
 
-The [three synthetic examples](examples.py) show a known credit error, an
-ambiguous error and a credit error carrying an untrusted “saved” flag.
-The first and third return `CREDITS_EXHAUSTED` and:
+Known Cause says this:
 
 ```text
 La llamada al proveedor falló. Se agotaron los créditos de la API.
 ```
 
-The ambiguous error returns `null` for classification and message in the JSON
-output. The flag does not add a promise of storage. Messages remain in Spanish,
-as in the verified extraction; the guide is in English.
+"The call to the provider failed. The API credit ran out."
+**Known Cause's messages are in Spanish. This guide is in English.**
 
-## Use
+Known Cause is one Python file for people who write programs that call an AI service.
+It is useful when a call fails and the program has to tell someone why. If the
+error does not show the cause, Known Cause returns `None` instead of guessing.
 
-From a Python program with this directory on its module path:
+[Try it](#try-it) · [Two 429 errors](#two-429-errors) ·
+[Use it in a program](#use-it-in-a-program) ·
+[Categories and messages](#categories-and-messages) ·
+[How it decides](#how-it-decides) · [Limits](#limits) · [Tests](#tests) ·
+[Origin and license](#origin-and-license)
 
-```python
-from known_cause import read_evidence, classify, explain
+## Try it
 
-evidence = read_evidence(error)
-category = classify(evidence)
-message = explain(error)
-```
-
-`error` is a supplied exception object, or `None` when only call records are
-available.
-There is no command-line classifier, adapter or persistence interface.
-
-An optional `calls` iterable of dictionaries supplies a fallback: entries may
-contain an `error` dictionary with `type` or `code`. Evidence records expose
-`exception`, `code`, `type`, `status_code` and `source`. Inspect
-[the implementation](known_cause.py) and [synthetic inputs and expected outputs](tests/cases.json).
-
-## Evidence and categories
-
-The extractor follows exception causes/contexts and then available call records.
-It uses codes, status and recognized exception class names, never guesses from
-the wording of an exception message. The classifier retains eight categories:
-`CREDITS_EXHAUSTED`, `RATE_LIMITED`, `KEY_INVALID`, `KEY_EXPIRED`,
-`NO_PERMISSION`, `NO_CONNECTION`, `TIMEOUT` and `PROVIDER_ERROR`.
-
-Explicit credit codes take precedence over a generic 429. Without such a code,
-429 maps to `RATE_LIMITED`. `token_invalidated` and a generic 401 map to
-`KEY_INVALID`; expiry needs a recognized expiry code. These status-only labels
-are inherited classification rules, not independently established root causes.
-Messages use those categories; they do not authenticate the supplied evidence.
-
-For `KEY_INVALID`, the message reports an authentication problem. Neither the
-category name nor a bare 401 establishes that a previously valid key became
-invalid. A recognized expiry code remains distinct from this generic outcome.
-
-If no supported code, class or status matches, classification and message are
-`None`. This does not prove that nothing failed. The caller decides how to
-communicate an unexplained failure, without inventing a specific cause.
-
-## Verify
-
-From this directory:
+Open a terminal in the folder that contains this README and run:
 
 ```text
-python -I -S -B -m unittest discover -s tests -v
+python examples.py
 ```
 
-The suite contains eight test methods, including 17 synthetic cases. It checks
-expected evidence, categories and messages; status/code distinctions; unknown
-causes; ignored task-state flags; the helper interface; imports; and examples.
-There are no private source dependencies. These synthetic checks establish the
-expected local behavior; they do not run the original system's historical suite
-or establish live provider compatibility.
+It shows three simulated errors and the answer to each. It needs Python and
+nothing else: no installation, key or internet connection.
 
-Local packaging verification uses Windows with Python 3.10.6. Other Python
-versions and operating systems have not been tested. Runtime observation during
-those runs records no attempted connections; this is scoped observation,
-not an operating-system security sandbox or a universal non-interference proof.
+## Two 429 errors
+
+| The error brings | Known Cause says | In English |
+| --- | --- | --- |
+| 429 and `credit_balance_exhausted` | La llamada al proveedor falló. Se agotaron los créditos de la API. | The API credit ran out. |
+| 429 and no code | El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo. | A usage limit was reached. It may be rate, quota, spending or balance. |
+
+The first person has to add credit. The second may only have to wait, but the
+error does not say so, and neither does Known Cause.
+
+## Use it in a program
+
+Save this as `my_test.py` in the same folder and run `python my_test.py`:
+
+```python
+from known_cause import explain
+
+
+class ProviderError(Exception):
+    status_code = 429
+    code = "credit_balance_exhausted"
+
+
+def call_provider():
+    raise ProviderError("simulated error")  # your real call goes here
+
+
+try:
+    call_provider()
+except ProviderError as error:
+    print(explain(error) or "No se pudo completar la llamada.")
+```
+
+The text after `or` is yours. It appears when Known Cause returns `None`.
+
+To get the category instead of the message:
+
+```python
+from known_cause import classify, read_evidence
+
+category = classify(read_evidence(error))
+```
+
+**If you wrap the error,** write `raise MyError("...") from error`. Without
+`from`, Known Cause does not treat the first error as the cause of the second.
+
+**If you keep records instead of exceptions,** pass them as a list of
+dictionaries, oldest first: `explain(None, calls)`. Known Cause reads only the last one.
+
+```python
+calls = [{"error": {"type": "RateLimitError", "code": "insufficient_quota"}}]
+```
+
+Use a list, not a generator: a generator can be read only once. If you pass an
+exception as well, the record is used only when the exception gives no evidence
+and the record's `type` is its class name or that of a declared cause.
+
+## Categories and messages
+
+| Category | When | Message |
+| --- | --- | --- |
+| `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | La llamada al proveedor falló. Se agotaron los créditos de la API. |
+| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached` or `quota_exceeded` | El proveedor rechazó la llamada por un límite de gasto o de cuota. |
+| `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | El proveedor rechazó la llamada por un límite de uso. Puede ser de frecuencia, de cuota, de gasto o de saldo. |
+| `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | La llamada al proveedor fue rechazada por un problema de autenticación. |
+| `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | La llamada al proveedor falló. La clave de acceso al proveedor ha vencido. |
+| `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | La llamada al proveedor falló. El proveedor no autoriza esta operación. |
+| `NO_CONNECTION` | `APIConnectionError` | No se pudo establecer conexión con el proveedor. |
+| `TIMEOUT` | `APITimeoutError` | El proveedor no respondió a tiempo. |
+| `PROVIDER_ERROR` | 500 or higher | El proveedor respondió con un error. |
+
+Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
+`ConnectionError` and `TimeoutError`.
+
+`KEY_INVALID` covers every 401. It does not mean that the key used to work.
+
+## How it decides
+
+1. A code from the table comes first, whatever the status or the class.
+2. Without one, `APITimeoutError` and `APIConnectionError` come next, and then
+   the status and the other class names.
+3. If the error has declared causes, Known Cause reads them all. A code from the table
+   wins over a status; between equals, the deepest cause wins.
+
+Class names must match exactly; a subclass with another name is not
+recognized. In an exception, `APITimeoutError` and `APIConnectionError` are
+enough by themselves. The other three class names need a status or a code
+beside them. In a call record, all five are enough.
+
+`type` means two things. In an exception it is the provider's error type: Known Cause
+compares it with the credit, spending and quota codes, and only if there is
+also a status or a code. In a call record it is the name of the exception's
+class.
+
+Known Cause never reads the text of the error message.
 
 ## Limits
 
-Known Cause does not verify storage, task completion or recovery, service availability,
-human authority, provider identity or the authenticity of supplied metadata.
-Use exception objects and call records supplied by trusted application code;
-this is not a validator or sandbox for arbitrary objects or malformed JSON.
-It neither imports SDKs nor establishes compatibility with every SDK version.
-Human evaluation of the messages has not been established. This extraction
-does not demonstrate complete functional equivalence with its source environment.
+- Known Cause trusts what it receives. It does not check that the error came from an
+  AI service, so give it only errors from that call.
+- The names and codes are those used with OpenAI's Python library. Known Cause has not
+  been tested with live errors from any provider.
+- It says what failed, not whether anything was saved or can be recovered.
+- It has been tested only with Python 3.10.6 on Windows.
+- No study has checked how people understand the messages.
+
+## Tests
+
+From the same folder:
+
+```text
+python -m unittest discover -s tests
+```
+
+All the inputs are invented. The first 17 are in [cases.json](tests/cases.json).
 
 ## Origin and license
 
-Implemented with assistance from Codex. Known Cause derives from provider-failure
-handling developed within Arquitectura Simbiótica. [Provenance](PROVENANCE.md) identifies
-the preserved source and the deliberate message changes.
+Known Cause comes from a system developed within Arquitectura Simbiótica.
+[Provenance](PROVENANCE.md) tells where it comes from and who did what.
 
-The whole package is distributed under the MIT License; see [LICENSE](LICENSE).
+The code, documentation, examples and tests are all under the
+[MIT License](LICENSE).
