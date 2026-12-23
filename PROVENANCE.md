@@ -6,18 +6,18 @@ Known Cause was part of a system developed within Arquitectura Simbiótica. Ther
 it turned the errors of an AI service into a sentence for the person using the
 system. This package is that part, separated so that it works on its own.
 
-Gonzalo Montero (GAMC) created and directs the project. He decided what to
-extract, what to correct and under which license. Codex and Claude Code, two AI
-tools, wrote and reviewed the code under his direction.
+Gonzalo Montero (GAMC) created and directs the project. Gonzalo Montero (GAMC)
+decided what to extract, what to correct, the name and the license. Codex and
+Claude Code, two AI tools, wrote and reviewed the code under that direction.
 
 ## Before this repository
 
-Codex prepared Known Cause in three stages in December 2026:
+Codex prepared the package in three stages in December 2026:
 
 | Stage | What Codex did |
 | --- | --- |
-| 1 · 4 December | Copied three functions and their constants from that system without changes. One test showed a message claiming that the person's text had been saved, which Known Cause cannot know. |
-| 2 · 18 December | Removed that claim, and the mentions of that system's assistant and of a specific provider. Wrote 17 test cases with invented data. |
+| 1 · 4 December | Copied three functions and their constants from that system without changes. One test showed a message claiming that the person's text had been saved, which the package cannot know. |
+| 2 · 18 December | Removed that claim, and the mentions of that system's assistant and of a specific service. Wrote 17 test cases with invented data. |
 | 3 · 18 December | Prepared the package and its documentation. Changed the message for a 401, which said that the key was no longer valid. |
 
 Claude Code reviewed the result on 18 December. It ran the tests and 19 probes
@@ -26,31 +26,39 @@ they did not cover those cases.
 
 ## In this repository
 
-The first commit is the stage 3 package with the attribution and license
-wording corrected. Its earlier history took place elsewhere and is not
-reproduced here.
+The first commit is the stage 3 package with its public names and its license
+stated. Its earlier history took place elsewhere and is not reproduced here.
 
-Claude Code made the corrections that follow, on 23 December 2026. Each one has
-its own commit, with a test where behavior changed:
+Claude Code made the changes that follow, on 23 December 2026. Each one has its
+own commit, with a test where behavior changed:
 
-- An error code that is not text no longer breaks Known Cause.
-- A failure in the caller's own code is not blamed on an earlier provider error.
+- An error code that is not text no longer breaks the program.
+- A failure in the caller's own code is not blamed on an earlier error from the
+  AI service.
 - Only the last call record is used.
-- An intermediate error no longer hides the provider's code.
+- An intermediate error no longer hides the code sent by the AI service.
 - A 429 without a recognized code no longer names a cause.
 - Spending and quota limits are no longer reported as exhausted credit.
-- The functions have public names, and the documentation was rewritten.
 - The limit codes that OpenAI documents for a 429 are recognized.
+- The functions have public names, and the documentation was rewritten.
+- The guide says which library's errors it is made for.
 
-`Known Cause Executor <known-cause-executor@local.invalid>` is the local Git identity used for
-these commits. It is not a person or an account. Claude Code made them, as the
-`Co-Authored-By` line in each one says.
+The messages changed too. They were only in Spanish and spoke of "el proveedor".
+They now come in English, the default, and in Spanish, and say "the AI service"
+and "el servicio de IA". Several were narrowed after reading OpenAI's guides,
+because they said more than the error shows.
 
-These commits were rebuilt once, on the same day and before any publication, to
-use that identity and to describe the source system without naming it. Their
-order, dates and corrections were kept.
+The reviewer of 18 December and the author of these changes are the same tool.
+That review does not cover this version.
 
-The reviewer of 18 December and the author of these corrections are the same
-tool. That review does not cover this version.
+## The local history
+
+These commits were rebuilt twice on 23 December 2026, before any publication:
+to use the public name and the identity below, and to remove internal names.
+Their order, dates and corrections were kept.
+
+`Known Cause Executor <known-cause-executor@local.invalid>` is the local Git
+identity of these commits. It is not a person or an account. Claude Code made
+them, as the `Co-Authored-By` line in each one says.
 
 The original files, the working reports and the review are not included.
