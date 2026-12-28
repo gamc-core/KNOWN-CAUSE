@@ -51,11 +51,29 @@ because they said more than the error shows.
 The reviewer of 18 December and the author of these changes are the same tool.
 That review does not cover this version.
 
+## After an independent review
+
+On 28 December 2026, an independent review made with Codex examined the result.
+Codex had prepared the first three stages, but took no part in the changes of
+23 December. The review found three problems:
+
+- A failure in the caller's own program could be explained as a connection
+  problem with the AI service.
+- Four codes that say which limit was reached all got the same general message.
+- The README said that an error without a known cause always gives `None`, but a
+  429 without a code gets a message.
+
+Claude Code reproduced the three and corrected them the same day, each in its own
+commit with a test. While doing so it found that timeouts had the first problem
+too, and corrected that as well. The independent review took place before these
+corrections and does not cover them.
+
 ## The local history
 
-These commits were rebuilt twice on 23 December 2026, before any publication:
-to use the public name and the identity below, and to remove internal names.
-Their order, dates and corrections were kept.
+The commits of 23 December 2026 were rebuilt twice that day, before any
+publication: to use the public name and the identity below, and to remove
+internal names. Their order, dates and corrections were kept. The later commits
+were added after them, without rebuilding anything.
 
 `Known Cause Executor <known-cause-executor@local.invalid>` is the local Git
 identity of these commits. It is not a person or an account. Claude Code made
