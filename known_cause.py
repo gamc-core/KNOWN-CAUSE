@@ -175,23 +175,31 @@ def read_evidence(error, calls=None):
     return None
 
 
+def _named_limit(value):
+    if value in PROVIDER_PROJECT_SPEND_CODES:
+        return "PROJECT_SPEND_LIMIT"
+    if value in PROVIDER_ORGANIZATION_SPEND_CODES:
+        return "ORGANIZATION_SPEND_LIMIT"
+    if value in PROVIDER_API_KEY_SPEND_CODES:
+        return "API_KEY_SPEND_LIMIT"
+    if value in PROVIDER_ORGANIZATION_USAGE_CODES:
+        return "ORGANIZATION_USAGE_LIMIT"
+    return None
+
+
 def _category_from_code(evidence):
     code = (_text(evidence.get("code")) or "").strip().lower()
     kind = (_text(evidence.get("type")) or "").strip().lower()
-    if code in PROVIDER_PROJECT_SPEND_CODES:
-        return "PROJECT_SPEND_LIMIT"
-    if code in PROVIDER_ORGANIZATION_SPEND_CODES:
-        return "ORGANIZATION_SPEND_LIMIT"
-    if code in PROVIDER_API_KEY_SPEND_CODES:
-        return "API_KEY_SPEND_LIMIT"
-    if code in PROVIDER_ORGANIZATION_USAGE_CODES:
-        return "ORGANIZATION_USAGE_LIMIT"
+    if _named_limit(code):
+        return _named_limit(code)
     if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
         return "CREDITS_EXHAUSTED"
     if code in PROVIDER_RATE_CODES:
         return "RATE_LIMITED"
     if code in PROVIDER_LIMIT_CODES or kind in PROVIDER_LIMIT_CODES:
         return "SPENDING_OR_QUOTA_LIMIT"
+    if _named_limit(kind):
+        return _named_limit(kind)
     if code in PROVIDER_EXPIRED_CODES:
         return "KEY_EXPIRED"
     if code in PROVIDER_INVALID_KEY_CODES:

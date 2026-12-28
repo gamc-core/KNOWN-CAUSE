@@ -241,6 +241,11 @@ class KnownCauseTests(unittest.TestCase):
                                  f"{who} reached its {limit} limit.")
                 self.assertEqual(known_cause.explain(error, language="es"), "El servicio de IA rechazó la solicitud "
                                  f"porque {quien} alcanzó su límite de {limite}.")
+                # The type is enough when there is no code, and gives way when there is one.
+                by_type = provider_error("RateLimitError", type=code, status_code=429)
+                self.assertEqual(known_cause.explain(by_type), known_cause.explain(error))
+                by_type.code = "rate_limit_exceeded"
+                self.assertEqual(known_cause.classify(known_cause.read_evidence(by_type)), "RATE_LIMITED")
         for code in ("insufficient_quota", "billing_hard_limit_reached", "quota_exceeded"):
             self.check_429_code(code, "SPENDING_OR_QUOTA_LIMIT")
 
