@@ -244,17 +244,11 @@
         "untrusted_extra_attributes": {}
       },
       "expected": {
-        "evidence": {
-          "exception": "APITimeoutError",
-          "code": null,
-          "type": null,
-          "status_code": null,
-          "source": "exception"
-        },
-        "classification": "TIMEOUT",
+        "evidence": null,
+        "classification": null,
         "message": {
-          "en": "The request to the AI service timed out.",
-          "es": "La solicitud al servicio de IA superó el tiempo de espera."
+          "en": null,
+          "es": null
         }
       }
     },

@@ -37,6 +37,12 @@ CONNECTION_CAUSES = frozenset({
     "ConnectError", "ReadError", "WriteError", "CloseError",
 })
 
+# The same for a timeout.  PoolTimeout is left out: it is the wait for a free
+# connection inside the caller's own program, and nothing has been sent yet.
+TIMEOUT_CAUSES = frozenset({
+    "ConnectTimeout", "ReadTimeout", "WriteTimeout",
+})
+
 MESSAGES = {
     "en": {
         "CREDITS_EXHAUSTED": "The credit balance for this request to the AI service has run out.",
@@ -90,8 +96,8 @@ def _evidence_in(error):
     name = type(error).__name__
     code = _text(_attribute(error, "code"))
     status = _status(_attribute(error, "status_code"))
-    cause = _transport_cause(error) if name == "APIConnectionError" else None
-    if name != "APITimeoutError" and cause is None and status is None and code is None:
+    cause = _transport_cause(error) if name in ("APIConnectionError", "APITimeoutError") else None
+    if cause is None and status is None and code is None:
         return None
     evidence = {
         "exception": name,
@@ -172,9 +178,10 @@ def classify(evidence):
     problem: neither shows which limit was reached or what is wrong with the
     key.  Class names are matched exactly; subclasses do not count.
 
-    APIConnectionError is not enough by itself, because OpenAI's library also
-    raises it for failures in the caller's own code.  Its declared cause has
-    to be one of CONNECTION_CAUSES.
+    APIConnectionError and APITimeoutError are not enough by themselves,
+    because OpenAI's library also raises them for failures in the caller's own
+    program.  Their declared cause has to be one of CONNECTION_CAUSES or
+    TIMEOUT_CAUSES.
     """
     if not evidence:
         return None
@@ -183,9 +190,10 @@ def classify(evidence):
         return category
     status = _status(evidence.get("status_code"))
     exception = _text(evidence.get("exception"))
-    if exception == "APITimeoutError":
+    cause = _text(evidence.get("cause"))
+    if exception == "APITimeoutError" and cause in TIMEOUT_CAUSES:
         return "TIMEOUT"
-    if exception == "APIConnectionError" and _text(evidence.get("cause")) in CONNECTION_CAUSES:
+    if exception == "APIConnectionError" and cause in CONNECTION_CAUSES:
         return "NO_CONNECTION"
     if status == 429 or exception == "RateLimitError":
         return "UNSPECIFIED_LIMIT"

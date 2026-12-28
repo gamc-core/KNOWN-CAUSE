@@ -122,7 +122,7 @@ an exception of your own with those two attributes, as in the example above:
 | `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | The credential used to access the AI service has expired. |
 | `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | The AI service did not allow this request. |
 | `NO_CONNECTION` | `APIConnectionError` whose declared cause is `ConnectError`, `ReadError`, `WriteError` or `CloseError` from HTTPX or HTTPX2 | There was a connection problem with the AI service. |
-| `TIMEOUT` | `APITimeoutError` | The request to the AI service timed out. |
+| `TIMEOUT` | `APITimeoutError` whose declared cause is `ConnectTimeout`, `ReadTimeout` or `WriteTimeout` from HTTPX or HTTPX2 | The request to the AI service timed out. |
 | `PROVIDER_ERROR` | 500 or higher | The AI service returned an error. |
 
 Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
@@ -156,22 +156,23 @@ In Spanish:
    table wins over a status; between equals, the deepest cause wins.
 
 Class names must match exactly; a subclass with another name is not
-recognized. In an exception, `APITimeoutError` is enough by itself. The other
-three class names in the table need a status or a code beside them. In a call
-record, those four are enough.
+recognized. In an exception, `RateLimitError`, `AuthenticationError` and
+`PermissionDeniedError` need a status or a code beside them. In a call record,
+the name is enough.
 
-`APIConnectionError` is not enough, in an exception or in a record. OpenAI's
-library may also raise it when something fails in your own program before
-anything is sent. Known Cause looks at its declared cause, the error it was
-raised from. HTTPX and HTTPX2 are the libraries that OpenAI's library uses to
-connect, and the four errors in the table are the ones they define as network
-errors. Their other errors give `None`:
+`APIConnectionError` and `APITimeoutError` are not enough, in an exception or in
+a record. OpenAI's library may also raise them when something fails in your own
+program before anything is sent. Known Cause looks at their declared cause, the
+error they were raised from. HTTPX and HTTPX2 are the libraries that OpenAI's
+library uses to connect. The table has the errors that they define as network
+errors, and three of their timeouts. Their other errors give `None`:
 
 - `UnsupportedProtocol` and `LocalProtocolError` come from the program that makes
   the request.
 - `ProxyError` comes from a proxy.
 - `RemoteProtocolError` covers a connection that was closed too soon, but also an
   answer that is not valid HTTP.
+- `PoolTimeout` is a wait for a free connection inside your own program.
 
 `type` means two things. In an exception it is the AI service's error type: Known
 Cause compares it with the credit, spending and quota codes, and only if there
@@ -184,7 +185,11 @@ Known Cause never reads the text of the error message.
 
 - Known Cause trusts what it receives. It does not check that the error came from
   an AI service, so give it only errors from that request.
-- The class names are those of OpenAI's Python library. `slow_down` and the codes
+- If your own code runs inside a request, for example in an event hook, and makes
+  another request with HTTPX that fails, Known Cause cannot tell that failure
+  from one of the AI service.
+- The class names in the table are those of OpenAI's Python library, HTTPX and
+  HTTPX2. `slow_down` and the codes
   that end in `_limit_exceeded` come from
   [OpenAI's error guide](https://developers.openai.com/api/docs/guides/error-codes),
   read on 23 December 2026. Another service may use names and codes that Known

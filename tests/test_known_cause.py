@@ -192,7 +192,8 @@ class KnownCauseTests(unittest.TestCase):
         self.assertEqual(chain(provider_error("GatewayError", status_code=502), credit()), "CREDITS_EXHAUSTED")
         self.assertEqual(chain(provider_error("AppError", code="E_UPSTREAM"), credit()), "CREDITS_EXHAUSTED")
         self.assertEqual(chain(provider_error("Wrapper", status_code=True), credit()), "CREDITS_EXHAUSTED")
-        self.assertEqual(chain(provider_error(status_code=502), provider_error("APITimeoutError")), "TIMEOUT")
+        self.assertEqual(chain(provider_error(status_code=502), openai_error("APITimeoutError"),
+                               transport_error("ReadTimeout")), "TIMEOUT")
         self.assertEqual(chain(provider_error("AppError", code="E_UPSTREAM"), provider_error(status_code=502),
                                credit()), "CREDITS_EXHAUSTED")
         # A recognized code is more specific than a deeper bare status.
@@ -336,6 +337,24 @@ class KnownCauseTests(unittest.TestCase):
         wrapper.__cause__ = openai_error("APIConnectionError", transport_error("ConnectError"))
         self.assertEqual(known_cause.explain(wrapper), known_cause.MESSAGES["en"]["NO_CONNECTION"])
         self.assertIsNone(known_cause.explain(None, [{"error": {"type": "APIConnectionError"}}]))
+
+    def test_a_timeout_needs_a_transport_error_as_its_cause(self):
+        def category(cause):
+            return known_cause.classify(known_cause.read_evidence(openai_error("APITimeoutError", cause)))
+
+        for library in ("httpx", "httpx2"):
+            for name in ("ConnectTimeout", "ReadTimeout", "WriteTimeout"):
+                with self.subTest(library=library, cause=name):
+                    self.assertEqual(category(transport_error(name, library)), "TIMEOUT")
+            # PoolTimeout: every local connection was busy, so nothing was sent.
+            for name in ("PoolTimeout", "TimeoutException", "ConnectError"):
+                with self.subTest(library=library, cause=name):
+                    self.assertIsNone(category(transport_error(name, library)))
+        # Without a cause: a local function that provides the credential took too long.
+        for cause in (None, TimeoutError("synthetic error")):
+            with self.subTest(cause=type(cause).__name__):
+                self.assertIsNone(category(cause))
+        self.assertIsNone(known_cause.explain(None, [{"error": {"type": "APITimeoutError"}}]))
 
     def test_another_language_gives_a_clear_error(self):
         for language in ("fr", "EN", "", None, ["en"]):
