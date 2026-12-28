@@ -6,9 +6,18 @@ Known Cause was part of a system developed within Arquitectura Simbiótica. Ther
 it turned the errors of an AI service into a sentence for the person using the
 system. This package is that part, separated so that it works on its own.
 
-Gonzalo Montero (GAMC) created and directs the project. Gonzalo Montero (GAMC)
-decided what to extract, what to correct, the name and the license. Codex and
-Claude Code, two AI tools, wrote and reviewed the code under that direction.
+Gonzalo Montero (GAMC) directed the work. Codex and Claude Code, two AI tools,
+wrote and reviewed the code and the documentation under that direction.
+
+## What Gonzalo Montero (GAMC) did
+
+- Decided the scope: messages in English and in Spanish, and no other functions
+  or AI services.
+- Decided the name and the license.
+- Decided which findings to correct, and set a rule for doubtful cases: between
+  two reasonable behaviors, choose the one that claims less.
+- Commissioned the reviews.
+- Decides on publication.
 
 ## Before this repository
 
@@ -51,11 +60,11 @@ because they said more than the error shows.
 The reviewer of 18 December and the author of these changes are the same tool.
 That review does not cover this version.
 
-## After an independent review
+## After the reviews with Codex
 
-On 28 December 2026, an independent review made with Codex examined the result.
-Codex had prepared the first three stages, but took no part in the changes of
-23 December. The review found three problems:
+On 28 December 2026, a review made with Codex examined the result. Codex had
+prepared the first three stages, but took no part in the changes of 23 December.
+The review found three problems:
 
 - A failure in the caller's own program could be explained as a connection
   problem with the AI service.
@@ -65,8 +74,17 @@ Codex had prepared the first three stages, but took no part in the changes of
 
 Claude Code reproduced the three and corrected them the same day, each in its own
 commit with a test. While doing so it found that timeouts had the first problem
-too, and corrected that as well. The independent review took place before these
-corrections and does not cover them.
+too, and corrected that as well.
+
+Codex then reviewed those corrections, up to commit `523c1c0`. The 35 tests
+passed on Windows and on Linux, and it found nothing that prevented publication.
+It pointed out one limitation: an invalid socket option or an unreachable local
+proxy also ends in `NO_CONNECTION` or `TIMEOUT`. The
+[limits](README.md#limits) now say that those categories do not tell who caused
+the failure.
+
+This last edit of the README and of this page came after that review, which does
+not cover it. It changes no code, tests or messages.
 
 ## The local history
 
@@ -79,4 +97,4 @@ were added after them, without rebuilding anything.
 identity of these commits. It is not a person or an account. Claude Code made
 them, as the `Co-Authored-By` line in each one says.
 
-The original files, the working reports and the review are not included.
+The original files, the working reports and the reviews are not included.

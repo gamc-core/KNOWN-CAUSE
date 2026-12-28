@@ -2,6 +2,11 @@
 
 **Says why an AI call failed, only when the error proves it.**
 
+An app that guesses can send people to check their billing when the real cause
+was something else. Known Cause names a cause only when the error proves it.
+When it does not know, it says so or returns `None`, and your app chooses what
+to say.
+
 This error arrives:
 
 ```text
@@ -219,6 +224,8 @@ Known Cause never reads the text of the error message.
 
 - Known Cause trusts what it receives. It does not check that the error came from
   an AI service, so give it only errors from that request.
+- `NO_CONNECTION` and `TIMEOUT` say that communication failed, not who caused it.
+  They can also come from your computer's settings, a proxy or the network.
 - If your own code runs inside a request, for example in an event hook, and makes
   another request with HTTPX that fails, Known Cause cannot tell that failure
   from one of the AI service.
@@ -232,7 +239,8 @@ Known Cause never reads the text of the error message.
   servers: openai 2.53.0 with httpx 0.28.1, and openai 3.76.1 with httpx2 2.14.0.
   Other versions may raise their errors in another way.
 - It does not say whether anything was saved or can be recovered.
-- It has been tested only with Python 3.10.6 on Windows.
+- Its tests have been run only with Python 3.10.6 on Windows, and with Python
+  3.12.3 on Ubuntu 24.04.5 over WSL2.
 - No study has checked how people understand the messages.
 
 ## Tests
