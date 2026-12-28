@@ -7,8 +7,23 @@ PROVIDER_CREDIT_CODES = frozenset({
 
 PROVIDER_LIMIT_CODES = frozenset({
     "insufficient_quota", "billing_hard_limit_reached", "quota_exceeded",
-    "organization_spend_limit_exceeded", "project_spend_limit_exceeded",
-    "api_key_spend_limit_exceeded", "organization_usage_limit_exceeded",
+})
+
+# These four say which limit was reached.
+PROVIDER_PROJECT_SPEND_CODES = frozenset({
+    "project_spend_limit_exceeded",
+})
+
+PROVIDER_ORGANIZATION_SPEND_CODES = frozenset({
+    "organization_spend_limit_exceeded",
+})
+
+PROVIDER_API_KEY_SPEND_CODES = frozenset({
+    "api_key_spend_limit_exceeded",
+})
+
+PROVIDER_ORGANIZATION_USAGE_CODES = frozenset({
+    "organization_usage_limit_exceeded",
 })
 
 PROVIDER_RATE_CODES = frozenset({
@@ -47,6 +62,10 @@ MESSAGES = {
     "en": {
         "CREDITS_EXHAUSTED": "The credit balance for this request to the AI service has run out.",
         "SPENDING_OR_QUOTA_LIMIT": "The AI service rejected the request because of the balance, or because of a spending, quota or usage limit.",
+        "PROJECT_SPEND_LIMIT": "The AI service rejected the request because the project reached its spending limit.",
+        "ORGANIZATION_SPEND_LIMIT": "The AI service rejected the request because the organization reached its spending limit.",
+        "API_KEY_SPEND_LIMIT": "The AI service rejected the request because the API key reached its spending limit.",
+        "ORGANIZATION_USAGE_LIMIT": "The AI service rejected the request because the organization reached its usage limit.",
         "RATE_LIMITED": "The AI service rejected the request because of its rate limits.",
         "UNSPECIFIED_LIMIT": "The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else.",
         "KEY_INVALID": "The AI service rejected the request because of an authentication problem.",
@@ -59,6 +78,10 @@ MESSAGES = {
     "es": {
         "CREDITS_EXHAUSTED": "Se agotó el saldo de créditos para esta solicitud al servicio de IA.",
         "SPENDING_OR_QUOTA_LIMIT": "El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso.",
+        "PROJECT_SPEND_LIMIT": "El servicio de IA rechazó la solicitud porque el proyecto alcanzó su límite de gasto.",
+        "ORGANIZATION_SPEND_LIMIT": "El servicio de IA rechazó la solicitud porque la organización alcanzó su límite de gasto.",
+        "API_KEY_SPEND_LIMIT": "El servicio de IA rechazó la solicitud porque la clave de API alcanzó su límite de gasto.",
+        "ORGANIZATION_USAGE_LIMIT": "El servicio de IA rechazó la solicitud porque la organización alcanzó su límite de uso.",
         "RATE_LIMITED": "El servicio de IA rechazó la solicitud por sus límites de frecuencia.",
         "UNSPECIFIED_LIMIT": "El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra.",
         "KEY_INVALID": "El servicio de IA rechazó la solicitud por un problema de autenticación.",
@@ -155,6 +178,14 @@ def read_evidence(error, calls=None):
 def _category_from_code(evidence):
     code = (_text(evidence.get("code")) or "").strip().lower()
     kind = (_text(evidence.get("type")) or "").strip().lower()
+    if code in PROVIDER_PROJECT_SPEND_CODES:
+        return "PROJECT_SPEND_LIMIT"
+    if code in PROVIDER_ORGANIZATION_SPEND_CODES:
+        return "ORGANIZATION_SPEND_LIMIT"
+    if code in PROVIDER_API_KEY_SPEND_CODES:
+        return "API_KEY_SPEND_LIMIT"
+    if code in PROVIDER_ORGANIZATION_USAGE_CODES:
+        return "ORGANIZATION_USAGE_LIMIT"
     if code in PROVIDER_CREDIT_CODES or kind in PROVIDER_CREDIT_CODES:
         return "CREDITS_EXHAUSTED"
     if code in PROVIDER_RATE_CODES:

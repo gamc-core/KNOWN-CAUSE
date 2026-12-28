@@ -115,7 +115,11 @@ an exception of your own with those two attributes, as in the example above:
 | Category | When | Message |
 | --- | --- | --- |
 | `CREDITS_EXHAUSTED` | Code `credit_balance_exhausted` | The credit balance for this request to the AI service has run out. |
-| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached`, `quota_exceeded`, `organization_spend_limit_exceeded`, `project_spend_limit_exceeded`, `api_key_spend_limit_exceeded` or `organization_usage_limit_exceeded` | The AI service rejected the request because of the balance, or because of a spending, quota or usage limit. |
+| `SPENDING_OR_QUOTA_LIMIT` | Code `insufficient_quota`, `billing_hard_limit_reached` or `quota_exceeded` | The AI service rejected the request because of the balance, or because of a spending, quota or usage limit. |
+| `PROJECT_SPEND_LIMIT` | Code `project_spend_limit_exceeded` | The AI service rejected the request because the project reached its spending limit. |
+| `ORGANIZATION_SPEND_LIMIT` | Code `organization_spend_limit_exceeded` | The AI service rejected the request because the organization reached its spending limit. |
+| `API_KEY_SPEND_LIMIT` | Code `api_key_spend_limit_exceeded` | The AI service rejected the request because the API key reached its spending limit. |
+| `ORGANIZATION_USAGE_LIMIT` | Code `organization_usage_limit_exceeded` | The AI service rejected the request because the organization reached its usage limit. |
 | `RATE_LIMITED` | Code `rate_limit_exceeded` or `slow_down` | The AI service rejected the request because of its rate limits. |
 | `UNSPECIFIED_LIMIT` | 429, or `RateLimitError` | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
 | `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | The AI service rejected the request because of an authentication problem. |
@@ -138,6 +142,10 @@ In Spanish:
 | --- | --- |
 | `CREDITS_EXHAUSTED` | Se agotó el saldo de créditos para esta solicitud al servicio de IA. |
 | `SPENDING_OR_QUOTA_LIMIT` | El servicio de IA rechazó la solicitud por el saldo, o por un límite de gasto, de cuota o de uso. |
+| `PROJECT_SPEND_LIMIT` | El servicio de IA rechazó la solicitud porque el proyecto alcanzó su límite de gasto. |
+| `ORGANIZATION_SPEND_LIMIT` | El servicio de IA rechazó la solicitud porque la organización alcanzó su límite de gasto. |
+| `API_KEY_SPEND_LIMIT` | El servicio de IA rechazó la solicitud porque la clave de API alcanzó su límite de gasto. |
+| `ORGANIZATION_USAGE_LIMIT` | El servicio de IA rechazó la solicitud porque la organización alcanzó su límite de uso. |
 | `RATE_LIMITED` | El servicio de IA rechazó la solicitud por sus límites de frecuencia. |
 | `UNSPECIFIED_LIMIT` | El servicio de IA rechazó la solicitud. La causa puede ser un límite de frecuencia, de cuota, de gasto o de saldo, u otra. |
 | `KEY_INVALID` | El servicio de IA rechazó la solicitud por un problema de autenticación. |
@@ -176,7 +184,9 @@ errors, and three of their timeouts. Their other errors give `None`:
 
 `type` means two things. In an exception it is the AI service's error type: Known
 Cause compares it with the credit, spending and quota codes, and only if there
-is also a status or a code. In a call record it is the name of the exception's
+is also a status or a code. The four codes that name one limit come before the
+type: OpenAI may send `project_spend_limit_exceeded` with the type
+`insufficient_quota`, and the code is more precise. In a call record it is the name of the exception's
 class.
 
 Known Cause never reads the text of the error message.

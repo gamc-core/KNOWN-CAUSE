@@ -228,6 +228,22 @@ class KnownCauseTests(unittest.TestCase):
         error = provider_error("RateLimitError", code=code, status_code=429)
         self.assertEqual(known_cause.classify(known_cause.read_evidence(error)), category)
 
+    def test_a_code_that_names_the_limit_is_told_as_such(self):
+        words = {"project_spend_limit_exceeded": ("the project", "spending", "el proyecto", "gasto"),
+                 "organization_spend_limit_exceeded": ("the organization", "spending", "la organización", "gasto"),
+                 "api_key_spend_limit_exceeded": ("the API key", "spending", "la clave de API", "gasto"),
+                 "organization_usage_limit_exceeded": ("the organization", "usage", "la organización", "uso")}
+        for code, (who, limit, quien, limite) in words.items():
+            # OpenAI's errors also bring type "insufficient_quota": the code is more precise.
+            error = provider_error("RateLimitError", code=code, type="insufficient_quota", status_code=429)
+            with self.subTest(code=code):
+                self.assertEqual(known_cause.explain(error), "The AI service rejected the request because "
+                                 f"{who} reached its {limit} limit.")
+                self.assertEqual(known_cause.explain(error, language="es"), "El servicio de IA rechazó la solicitud "
+                                 f"porque {quien} alcanzó su límite de {limite}.")
+        for code in ("insufficient_quota", "billing_hard_limit_reached", "quota_exceeded"):
+            self.check_429_code(code, "SPENDING_OR_QUOTA_LIMIT")
+
     def test_code_rate_limit_exceeded(self):
         self.check_429_code("rate_limit_exceeded", "RATE_LIMITED")
 
@@ -235,16 +251,16 @@ class KnownCauseTests(unittest.TestCase):
         self.check_429_code("slow_down", "RATE_LIMITED")
 
     def test_code_organization_spend_limit_exceeded(self):
-        self.check_429_code("organization_spend_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+        self.check_429_code("organization_spend_limit_exceeded", "ORGANIZATION_SPEND_LIMIT")
 
     def test_code_project_spend_limit_exceeded(self):
-        self.check_429_code("project_spend_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+        self.check_429_code("project_spend_limit_exceeded", "PROJECT_SPEND_LIMIT")
 
     def test_code_api_key_spend_limit_exceeded(self):
-        self.check_429_code("api_key_spend_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+        self.check_429_code("api_key_spend_limit_exceeded", "API_KEY_SPEND_LIMIT")
 
     def test_code_organization_usage_limit_exceeded(self):
-        self.check_429_code("organization_usage_limit_exceeded", "SPENDING_OR_QUOTA_LIMIT")
+        self.check_429_code("organization_usage_limit_exceeded", "ORGANIZATION_USAGE_LIMIT")
 
     def test_the_readme_does_not_tell_people_what_to_do_about_an_error(self):
         readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
@@ -291,7 +307,9 @@ class KnownCauseTests(unittest.TestCase):
                 with self.subTest(language=language, category=category):
                     self.assertIn(service, message)
                     for word in avoided:
-                        self.assertNotIn(word, message)
+                        # "API key" is what OpenAI calls the thing that has this limit.
+                        if (category, word) != ("API_KEY_SPEND_LIMIT", "API"):
+                            self.assertNotIn(word, message)
 
     def test_no_message_is_missing_in_any_language(self):
         source = (ROOT / "known_cause.py").read_text(encoding="utf-8")
