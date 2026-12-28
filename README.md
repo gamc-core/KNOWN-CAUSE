@@ -182,8 +182,8 @@ In Spanish:
 ## How it decides
 
 1. A code from the table comes first, whatever the status or the class.
-2. Without one, `APITimeoutError` and `APIConnectionError` come next, and then
-   the status and the other class names.
+2. Without one, `APITimeoutError` and `APIConnectionError` come next, each with a
+   cause from the table, and then the status and the other class names.
 3. If the error has declared causes, Known Cause reads them all. A code from the
    table wins over a status; between equals, the deepest cause wins.
 
@@ -210,8 +210,8 @@ errors, and three of their timeouts. Their other errors give `None`:
 Cause compares it with the credit, spending and quota codes, and only if there
 is also a status or a code. The four codes that name one limit come before the
 type: OpenAI may send `project_spend_limit_exceeded` with the type
-`insufficient_quota`, and the code is more precise. In a call record it is the name of the exception's
-class.
+`insufficient_quota`, and the code is more precise. In a call record, `type` is
+the name of the exception's class.
 
 Known Cause never reads the text of the error message.
 
@@ -223,8 +223,7 @@ Known Cause never reads the text of the error message.
   another request with HTTPX that fails, Known Cause cannot tell that failure
   from one of the AI service.
 - The class names in the table are those of OpenAI's Python library, HTTPX and
-  HTTPX2. `slow_down` and the codes
-  that end in `_limit_exceeded` come from
+  HTTPX2. `slow_down` and the codes that end in `_limit_exceeded` come from
   [OpenAI's error guide](https://developers.openai.com/api/docs/guides/error-codes),
   read on 23 December 2026. Another service may use names and codes that Known
   Cause does not recognize.
@@ -232,7 +231,7 @@ Known Cause never reads the text of the error message.
   with errors that OpenAI's library produced on one computer, against local test
   servers: openai 2.53.0 with httpx 0.28.1, and openai 3.76.1 with httpx2 2.14.0.
   Other versions may raise their errors in another way.
-- It says what failed, or that a 429 does not show it, not whether anything was saved or can be recovered.
+- It does not say whether anything was saved or can be recovered.
 - It has been tested only with Python 3.10.6 on Windows.
 - No study has checked how people understand the messages.
 
