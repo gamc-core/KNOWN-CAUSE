@@ -228,7 +228,10 @@ Known Cause never reads the text of the error message.
   [OpenAI's error guide](https://developers.openai.com/api/docs/guides/error-codes),
   read on 23 December 2026. Another service may use names and codes that Known
   Cause does not recognize.
-- It has not been tested with live errors from any AI service.
+- It has not been tested with live errors from any AI service. It has been tested
+  with errors that OpenAI's library produced on one computer, against local test
+  servers: openai 2.53.0 with httpx 0.28.1, and openai 3.76.1 with httpx2 2.14.0.
+  Other versions may raise their errors in another way.
 - It says what failed, or that a 429 does not show it, not whether anything was saved or can be recovered.
 - It has been tested only with Python 3.10.6 on Windows.
 - No study has checked how people understand the messages.
