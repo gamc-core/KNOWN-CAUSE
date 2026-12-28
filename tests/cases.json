@@ -268,17 +268,11 @@
         "untrusted_extra_attributes": {}
       },
       "expected": {
-        "evidence": {
-          "exception": "APIConnectionError",
-          "code": null,
-          "type": null,
-          "status_code": null,
-          "source": "exception"
-        },
-        "classification": "NO_CONNECTION",
+        "evidence": null,
+        "classification": null,
         "message": {
-          "en": "There was a connection problem with the AI service.",
-          "es": "Hubo un problema de conexión con el servicio de IA."
+          "en": null,
+          "es": null
         }
       }
     },

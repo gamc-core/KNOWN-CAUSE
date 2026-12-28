@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import tarfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +34,17 @@ def provider_error(name="ProviderError", **attributes):
     for key, value in attributes.items():
         setattr(error, key, value)
     return error
+
+
+def openai_error(name, cause=None):
+    """An error like those of OpenAI's library, raised "from" the given cause."""
+    error = provider_error(name)
+    error.__cause__ = cause
+    return error
+
+
+def transport_error(name, library="httpx"):
+    return type(name, (Exception,), {"__module__": library})("synthetic error")
 
 
 def run_case(case):
@@ -293,6 +305,37 @@ class KnownCauseTests(unittest.TestCase):
         error = provider_error(status_code=503)
         self.assertEqual(known_cause.explain(error), known_cause.MESSAGES["en"]["PROVIDER_ERROR"])
         self.assertEqual(known_cause.explain(error, language="es"), known_cause.MESSAGES["es"]["PROVIDER_ERROR"])
+
+    def test_a_connection_problem_needs_a_transport_error_as_its_cause(self):
+        def category(cause):
+            return known_cause.classify(known_cause.read_evidence(openai_error("APIConnectionError", cause)))
+
+        for library in ("httpx", "httpx2"):
+            for name in ("ConnectError", "ReadError", "WriteError", "CloseError"):
+                with self.subTest(library=library, cause=name):
+                    self.assertEqual(category(transport_error(name, library)), "NO_CONNECTION")
+            for name in ("UnsupportedProtocol", "LocalProtocolError", "RemoteProtocolError", "ProxyError",
+                         "DecodingError", "TooManyRedirects", "PoolTimeout"):
+                with self.subTest(library=library, cause=name):
+                    self.assertIsNone(category(transport_error(name, library)))
+
+        # A local failure, such as a logging hook that breaks before anything is sent.
+        for cause in (ValueError("hook failed"), ConnectionError("synthetic error"), None,
+                      tarfile.ReadError("same name, another library")):
+            with self.subTest(cause=type(cause).__name__):
+                self.assertIsNone(category(cause))
+
+        # The text of the cause and a cause that was only being handled prove nothing.
+        self.assertIsNone(category(ValueError("httpx.ConnectError")))
+        implicit = openai_error("APIConnectionError")
+        implicit.__context__ = transport_error("ConnectError")
+        self.assertIsNone(known_cause.explain(implicit))
+
+        # A wrapper does not hide it, and a record with only the class name does not show it.
+        wrapper = RuntimeError("request failed")
+        wrapper.__cause__ = openai_error("APIConnectionError", transport_error("ConnectError"))
+        self.assertEqual(known_cause.explain(wrapper), known_cause.MESSAGES["en"]["NO_CONNECTION"])
+        self.assertIsNone(known_cause.explain(None, [{"error": {"type": "APIConnectionError"}}]))
 
     def test_another_language_gives_a_clear_error(self):
         for language in ("fr", "EN", "", None, ["en"]):

@@ -28,6 +28,15 @@ PROVIDER_PERMISSION_CODES = frozenset({
     "insufficient_permissions", "permission_denied", "unsupported_country_region_territory",
 })
 
+# The declared causes that show a connection problem: the NetworkError family of
+# HTTPX and HTTPX2, "an error occurred while interacting with the network".
+# Their other errors do not show it by themselves: UnsupportedProtocol and
+# LocalProtocolError come from the caller, ProxyError from a proxy, and
+# RemoteProtocolError also covers an answer that is not valid HTTP.
+CONNECTION_CAUSES = frozenset({
+    "ConnectError", "ReadError", "WriteError", "CloseError",
+})
+
 MESSAGES = {
     "en": {
         "CREDITS_EXHAUSTED": "The credit balance for this request to the AI service has run out.",
@@ -71,19 +80,29 @@ def _attribute(error, name):
         return None
 
 
+def _transport_cause(error):
+    # The module matters: Python's tarfile, for one, has a ReadError of its own.
+    cause = type(error.__cause__)
+    return cause.__name__ if cause.__module__ in ("httpx", "httpx2") else None
+
+
 def _evidence_in(error):
     name = type(error).__name__
     code = _text(_attribute(error, "code"))
     status = _status(_attribute(error, "status_code"))
-    if name not in ("APITimeoutError", "APIConnectionError") and status is None and code is None:
+    cause = _transport_cause(error) if name == "APIConnectionError" else None
+    if name != "APITimeoutError" and cause is None and status is None and code is None:
         return None
-    return {
+    evidence = {
         "exception": name,
         "code": code,
         "type": _text(_attribute(error, "type")),
         "status_code": status,
         "source": "exception",
     }
+    if cause:
+        evidence["cause"] = cause
+    return evidence
 
 
 def read_evidence(error, calls=None):
@@ -152,6 +171,10 @@ def classify(evidence):
     one, a 429 is a limit of unknown kind and a 401 is an authentication
     problem: neither shows which limit was reached or what is wrong with the
     key.  Class names are matched exactly; subclasses do not count.
+
+    APIConnectionError is not enough by itself, because OpenAI's library also
+    raises it for failures in the caller's own code.  Its declared cause has
+    to be one of CONNECTION_CAUSES.
     """
     if not evidence:
         return None
@@ -162,7 +185,7 @@ def classify(evidence):
     exception = _text(evidence.get("exception"))
     if exception == "APITimeoutError":
         return "TIMEOUT"
-    if exception == "APIConnectionError":
+    if exception == "APIConnectionError" and _text(evidence.get("cause")) in CONNECTION_CAUSES:
         return "NO_CONNECTION"
     if status == 429 or exception == "RateLimitError":
         return "UNSPECIFIED_LIMIT"

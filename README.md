@@ -121,7 +121,7 @@ an exception of your own with those two attributes, as in the example above:
 | `KEY_INVALID` | Code `token_invalidated`, `invalid_api_key`, `invalid_token`, `token_revoked` or `account_deactivated`; 401, or `AuthenticationError` | The AI service rejected the request because of an authentication problem. |
 | `KEY_EXPIRED` | Code `token_expired`, `expired_token`, `key_expired` or `credential_expired` | The credential used to access the AI service has expired. |
 | `NO_PERMISSION` | Code `insufficient_permissions`, `permission_denied` or `unsupported_country_region_territory`; 403, or `PermissionDeniedError` | The AI service did not allow this request. |
-| `NO_CONNECTION` | `APIConnectionError` | There was a connection problem with the AI service. |
+| `NO_CONNECTION` | `APIConnectionError` whose declared cause is `ConnectError`, `ReadError`, `WriteError` or `CloseError` from HTTPX or HTTPX2 | There was a connection problem with the AI service. |
 | `TIMEOUT` | `APITimeoutError` | The request to the AI service timed out. |
 | `PROVIDER_ERROR` | 500 or higher | The AI service returned an error. |
 
@@ -156,9 +156,22 @@ In Spanish:
    table wins over a status; between equals, the deepest cause wins.
 
 Class names must match exactly; a subclass with another name is not
-recognized. In an exception, `APITimeoutError` and `APIConnectionError` are
-enough by themselves. The other three class names need a status or a code
-beside them. In a call record, all five are enough.
+recognized. In an exception, `APITimeoutError` is enough by itself. The other
+three class names in the table need a status or a code beside them. In a call
+record, those four are enough.
+
+`APIConnectionError` is not enough, in an exception or in a record. OpenAI's
+library may also raise it when something fails in your own program before
+anything is sent. Known Cause looks at its declared cause, the error it was
+raised from. HTTPX and HTTPX2 are the libraries that OpenAI's library uses to
+connect, and the four errors in the table are the ones they define as network
+errors. Their other errors give `None`:
+
+- `UnsupportedProtocol` and `LocalProtocolError` come from the program that makes
+  the request.
+- `ProxyError` comes from a proxy.
+- `RemoteProtocolError` covers a connection that was closed too soon, but also an
+  answer that is not valid HTTP.
 
 `type` means two things. In an exception it is the AI service's error type: Known
 Cause compares it with the credit, spending and quota codes, and only if there
