@@ -17,8 +17,12 @@ Se agotó el saldo de créditos para esta solicitud al servicio de IA.
 ```
 
 It is one Python file for people who write programs that call an AI service.
-It is useful when a request fails and the program has to tell someone why. If
-the error does not show the cause, it returns `None` instead of guessing.
+It is useful when a request fails and the program has to tell someone why. It
+does not guess:
+
+- A 429 without a code from the table below gets a message saying that the cause
+  is not determined.
+- An error that Known Cause does not recognize gets `None`.
 
 **It is made for the errors of OpenAI's Python library.** Errors from `requests`
 or `urllib` give `None` unless your program
@@ -46,10 +50,11 @@ nothing else: no installation, key or internet connection.
 | The error brings | Known Cause says |
 | --- | --- |
 | 429 and `credit_balance_exhausted` | The credit balance for this request to the AI service has run out. |
-| 429 and no code | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
+| 429 and no known code | The AI service rejected the request. The cause may be a rate, quota, spending or balance limit, or something else. |
 
 Both arrive with the same status. Only the first one shows that the balance ran
-out. Neither says who pays for the request or what to do next.
+out. The second one does not show the cause, and the message says so: it is a
+sentence, not `None`. Neither says who pays for the request or what to do next.
 
 ## Use it in a program
 
@@ -74,19 +79,34 @@ except AIServiceError as error:
     print(explain(error) or "The request could not be completed.")
 ```
 
-The text after `or` is yours. It appears when Known Cause returns `None`. In your
-own program, copy `known_cause.py` next to your code; there is nothing to install.
+The text after `or` is yours. It appears when Known Cause returns `None`. **It
+does not appear for a 429 without a known code,** because that one gets the
+message about an undetermined cause. In your own program, copy `known_cause.py`
+next to your code; there is nothing to install.
+
+**To use your own text in that case too,** look at the category. This is a
+complete program:
+
+```python
+from known_cause import classify, explain, read_evidence
+
+
+class AIServiceError(Exception):
+    status_code = 429  # and no code
+
+
+def describe(error):
+    category = classify(read_evidence(error))
+    if category is None or category == "UNSPECIFIED_LIMIT":
+        return "The request could not be completed."
+    return explain(error)
+
+
+print(describe(AIServiceError("simulated error")))
+```
 
 **For Spanish,** write `explain(error, language="es")`. The default is `"en"`.
 Any other language raises `ValueError`.
-
-To get the category instead of the message:
-
-```python
-from known_cause import classify, read_evidence
-
-category = classify(read_evidence(error))
-```
 
 **If you wrap the error,** write `raise MyError("...") from error`. Without
 `from`, Known Cause does not treat the first error as the cause of the second.
@@ -96,7 +116,10 @@ dictionaries, oldest first: `explain(None, calls)`. Known Cause reads only the
 last one.
 
 ```python
+from known_cause import explain
+
 calls = [{"error": {"type": "RateLimitError", "code": "insufficient_quota"}}]
+print(explain(None, calls))
 ```
 
 Use a list, not a generator: a generator can be read only once. If you pass an
@@ -134,7 +157,8 @@ Anything else gives `None`, including 400, 402, 404 and 408, and Python's own
 
 `KEY_INVALID` also covers a 401 without a code. That shows that authentication
 failed, not that the key itself is wrong. `UNSPECIFIED_LIMIT` covers every 429
-without a code from the table, even when the cause turns out not to be a limit.
+without a code from the table, even when the cause turns out not to be a limit:
+it means that the cause is not determined.
 
 In Spanish:
 
@@ -205,7 +229,7 @@ Known Cause never reads the text of the error message.
   read on 23 December 2026. Another service may use names and codes that Known
   Cause does not recognize.
 - It has not been tested with live errors from any AI service.
-- It says what failed, not whether anything was saved or can be recovered.
+- It says what failed, or that a 429 does not show it, not whether anything was saved or can be recovered.
 - It has been tested only with Python 3.10.6 on Windows.
 - No study has checked how people understand the messages.
 

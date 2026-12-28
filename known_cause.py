@@ -1,4 +1,4 @@
-# Known Cause: says what failed in a call to an AI service, or nothing if it cannot tell.
+# Known Cause: says why a call to an AI service failed, only when the error proves it.
 # MIT License, see LICENSE.
 
 PROVIDER_CREDIT_CODES = frozenset({
@@ -241,8 +241,11 @@ def explain(error, calls=None, language="en"):
     """One short sentence for this failure, or None.
 
     The language is "en" or "es"; any other raises ValueError.  Both versions
-    say the same.  None means that Known Cause cannot tell what failed, not
-    that nothing failed.  What to say then is up to the caller.
+    say the same.  None means that Known Cause does not recognize the error,
+    not that nothing failed.  What to say then is up to the caller.
+
+    A 429 without a recognized code is not None: its message says that the
+    cause is not determined.  classify() gives UNSPECIFIED_LIMIT for it.
     """
     if language not in list(MESSAGES):
         raise ValueError(f'Unknown language: {language!r}. Use "en" or "es".')

@@ -386,6 +386,29 @@ class KnownCauseTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertNotRegex(readme, r"(?i)provider(?!_ERROR)")
 
+    def test_the_readme_explains_none_as_the_code_behaves(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        opening = " ".join(readme.split("## ")[0].split())
+        self.assertIn("A 429 without a code from the table below gets a message saying that the cause is not determined",
+                      opening)
+        self.assertIn("An error that Known Cause does not recognize gets `None`", opening)
+        self.assertNotIn("If the error does not show the cause, it returns `None`", opening)
+
+        # Every Python example runs as it is.
+        messages = known_cause.MESSAGES["en"]
+        printed = []
+        for example in readme.split("```python\n")[1:]:
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                exec(compile(example.split("```")[0], "README example", "exec"), {"__name__": "readme_example"})
+            printed.append(output.getvalue().strip())
+        self.assertEqual(printed, [messages["CREDITS_EXHAUSTED"], "The request could not be completed.",
+                                   messages["SPENDING_OR_QUOTA_LIMIT"]])
+
+        # The fallback after "or" does not appear for a 429 without a code.
+        self.assertEqual(known_cause.explain(provider_error(status_code=429)) or "fallback",
+                         messages["UNSPECIFIED_LIMIT"])
+
     def test_the_readme_matches_the_code(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         table = readme.split("## Categories and messages")[1].split("## How it decides")[0]
